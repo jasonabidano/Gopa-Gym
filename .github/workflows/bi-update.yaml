@@ -53,7 +53,7 @@ jobs:
           ''')
 
           with engine.begin() as conn:
-              conn.execute(upsert_sql, {'payload': json.dumps(payload, ensure_ascii=False)})
+              conn.execute(upsert_sql, {'payload': json.dumps(payload, ensure_ascii=False, default=str)})
 
           print('SUKSES: dashboard_analytics id=2 diperbarui.')
           print('Target bulan prediksi:', payload['ml_forecast']['target_month'])
