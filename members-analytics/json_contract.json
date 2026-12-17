@@ -1,0 +1,69 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "GopaGymDashboardAnalyticsContract",
+    "description": "Kontrak struktur JSON payload dari tabel public.dashboard_analytics (id = 1) di Supabase",
+    "table": "public.dashboard_analytics",
+    "row_id": 1,
+    "example_payload": {
+        "metadata": {
+            "generated_at": "2026-12-16T16:30:00+08:00",
+            "sumber_data": "Supabase PostgreSQL (Live)",
+            "total_baris_diproses": 2100
+        },
+        "kpi_ringkasan": {
+            "total_transaksi_valid": 2100,
+            "total_member_unik": 450,
+            "member_aktif_saat_ini": 185,
+            "member_kedaluwarsa": 265,
+            "rata_rata_transaksi_bulanan": 140.5
+        },
+        "tren_bulanan": [
+            {
+                "bulan": "2026-11",
+                "total_transaksi": 152,
+                "member_unik": 148,
+                "member_baru": 42,
+                "member_perpanjang": 110,
+                "tingkat_perpanjangan_persen": 72.37
+            }
+        ],
+        "demografi_wilayah": [
+            {
+                "desa": "Manggis",
+                "jumlah_transaksi": 520,
+                "jumlah_member_unik": 112
+            }
+        ],
+        "pola_mingguan_bayar": [
+            {
+                "periode": "Minggu 1 (Tgl 1-7)",
+                "jumlah_transaksi": 610
+            }
+        ],
+        "prediksi_bulan_berikutnya": {
+            "target_bulan": "2027-01",
+            "prediksi_total_member": 165,
+            "estimasi_member_perpanjang": 118,
+            "estimasi_member_baru": 47,
+            "prediksi_tingkat_perpanjangan_persen": 71.5,
+            "evaluasi_model": {
+                "model_forecast": "Linear Regression (Trend)",
+                "mae_forecast": 8.42,
+                "rmse_forecast": 10.15,
+                "model_renewal": "Logistic Regression (RFM Behavior)",
+                "roc_auc_renewal": 0.842,
+                "f1_score_renewal": 0.785
+            }
+        },
+        "prioritas_follow_up_member": [
+            {
+                "nama": "Komang Astawa",
+                "alamat": "Manggis",
+                "total_perpanjang": 8,
+                "terakhir_bayar": "2026-12-05",
+                "probabilitas_perpanjang_persen": 88.4,
+                "segmen": "Loyalist (Peluang Tinggi)"
+            }
+        ]
+    }
+}

@@ -1,0 +1,218 @@
+{
+  "generated_at": "2026-12-16T17:38:44+08:00",
+  "sumber_data": "Local CSV (data/data_member_gopa_gym_2026-v2.csv)",
+  "total_baris_valid": 418,
+  "evaluasi_forecasting": {
+    "model": "Linear Regression (Trend)",
+    "catatan_bulan_parsial": "Bulan 2026-12 dikecualikan karena tanggal maks < 25",
+    "in_sample": {
+      "jumlah_bulan_lengkap": 7,
+      "mae": 4.08,
+      "rmse": 4.72,
+      "mape_persen": 7.7,
+      "r2": 0.268,
+      "slope_per_bulan": 1.429,
+      "intercept": 49.429
+    },
+    "walk_forward_out_of_sample": {
+      "jumlah_fold": 4,
+      "linear_regression": {
+        "mae": 5.82,
+        "rmse": 7.04,
+        "mape_persen": 10.63
+      },
+      "baseline_naive_last_month": {
+        "mae": 5.5,
+        "rmse": 7.65,
+        "mape_persen": 9.59
+      },
+      "baseline_moving_avg_3m": {
+        "mae": 6.35,
+        "rmse": 6.6,
+        "mape_persen": 11.26
+      },
+      "detail_per_bulan": [
+        {
+          "bulan": "2026-08",
+          "aktual": 58,
+          "pred_linear": 59.3,
+          "pred_naive": 59.0,
+          "pred_ma3": 52.3,
+          "error_linear": 1.33
+        },
+        {
+          "bulan": "2026-09",
+          "aktual": 58,
+          "pred_linear": 61.5,
+          "pred_naive": 58.0,
+          "pred_ma3": 54.3,
+          "error_linear": 3.5
+        },
+        {
+          "bulan": "2026-10",
+          "aktual": 50,
+          "pred_linear": 61.8,
+          "pred_naive": 58.0,
+          "pred_ma3": 58.3,
+          "error_linear": 11.8
+        },
+        {
+          "bulan": "2026-11",
+          "aktual": 63,
+          "pred_linear": 56.3,
+          "pred_naive": 50.0,
+          "pred_ma3": 55.3,
+          "error_linear": 6.67
+        }
+      ]
+    }
+  },
+  "evaluasi_renewal_propensity": {
+    "model": "Logistic Regression (RFM Behavior)",
+    "total_panel_rows": 552,
+    "holdout_bulan_terakhir": {
+      "target_bulan": "2026-11",
+      "jumlah_sampel": 130,
+      "positif_aktual": 44,
+      "rasio_positif": 0.338,
+      "roc_auc": 0.841,
+      "f1_score": 0.706,
+      "precision": 0.732,
+      "recall": 0.682,
+      "accuracy": 0.808,
+      "log_loss": 0.489,
+      "brier_score": 0.148,
+      "confusion_matrix": {
+        "tp": 30,
+        "fp": 11,
+        "tn": 75,
+        "fn": 14
+      }
+    },
+    "analisis_threshold_holdout": {
+      "threshold_0.40": {
+        "precision": 0.614,
+        "recall": 0.795,
+        "f1_score": 0.693,
+        "prediksi_positif": 57
+      },
+      "threshold_0.50": {
+        "precision": 0.732,
+        "recall": 0.682,
+        "f1_score": 0.706,
+        "prediksi_positif": 41
+      },
+      "threshold_0.70": {
+        "precision": 0.75,
+        "recall": 0.614,
+        "f1_score": 0.675,
+        "prediksi_positif": 36
+      }
+    },
+    "expanding_window_cv": {
+      "pooled_metrics": {
+        "jumlah_sampel": 436,
+        "positif_aktual": 161,
+        "rasio_positif": 0.369,
+        "roc_auc": 0.863,
+        "f1_score": 0.725,
+        "precision": 0.636,
+        "recall": 0.845,
+        "accuracy": 0.764,
+        "log_loss": 0.504,
+        "brier_score": 0.157,
+        "confusion_matrix": {
+          "tp": 136,
+          "fp": 78,
+          "tn": 197,
+          "fn": 25
+        }
+      },
+      "per_bulan": [
+        {
+          "jumlah_sampel": 87,
+          "positif_aktual": 42,
+          "rasio_positif": 0.483,
+          "roc_auc": 0.84,
+          "f1_score": 0.743,
+          "precision": 0.619,
+          "recall": 0.929,
+          "accuracy": 0.69,
+          "log_loss": 0.556,
+          "brier_score": 0.187,
+          "confusion_matrix": {
+            "tp": 39,
+            "fp": 24,
+            "tn": 21,
+            "fn": 3
+          },
+          "target_bulan": "2026-08"
+        },
+        {
+          "jumlah_sampel": 103,
+          "positif_aktual": 41,
+          "rasio_positif": 0.398,
+          "roc_auc": 0.912,
+          "f1_score": 0.755,
+          "precision": 0.649,
+          "recall": 0.902,
+          "accuracy": 0.767,
+          "log_loss": 0.447,
+          "brier_score": 0.144,
+          "confusion_matrix": {
+            "tp": 37,
+            "fp": 20,
+            "tn": 42,
+            "fn": 4
+          },
+          "target_bulan": "2026-09"
+        },
+        {
+          "jumlah_sampel": 116,
+          "positif_aktual": 34,
+          "rasio_positif": 0.293,
+          "roc_auc": 0.882,
+          "f1_score": 0.69,
+          "precision": 0.566,
+          "recall": 0.882,
+          "accuracy": 0.767,
+          "log_loss": 0.532,
+          "brier_score": 0.155,
+          "confusion_matrix": {
+            "tp": 30,
+            "fp": 23,
+            "tn": 59,
+            "fn": 4
+          },
+          "target_bulan": "2026-10"
+        },
+        {
+          "jumlah_sampel": 130,
+          "positif_aktual": 44,
+          "rasio_positif": 0.338,
+          "roc_auc": 0.841,
+          "f1_score": 0.706,
+          "precision": 0.732,
+          "recall": 0.682,
+          "accuracy": 0.808,
+          "log_loss": 0.489,
+          "brier_score": 0.148,
+          "confusion_matrix": {
+            "tp": 30,
+            "fp": 11,
+            "tn": 75,
+            "fn": 14
+          },
+          "target_bulan": "2026-11"
+        }
+      ]
+    },
+    "koefisien_fitur": {
+      "frequency": 0.4946,
+      "recency_months": -0.456,
+      "active_prev_month": 1.1508,
+      "near_gym": 0.106,
+      "intercept": -1.3759
+    }
+  }
+}
