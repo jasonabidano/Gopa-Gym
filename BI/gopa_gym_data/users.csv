@@ -1,0 +1,4 @@
+id,name,email,password_hash,role,is_active,created_at,updated_at
+0419c742-61f8-4f88-b153-e55c86b026f8,Bu Ayu (Admin),ayu@gopagym.id,$2b$10$dummyhashadminayu000000000000000000000000,admin,True,2025-05-01T00:00:00.000Z,2025-05-01T00:00:00.000Z
+0811a564-2a3d-4483-bd07-d5f5db05a984,Putu Eka (Admin),eka@gopagym.id,$2b$10$dummyhashadmineka000000000000000000000000,admin,True,2025-05-01T00:00:00.000Z,2025-05-01T00:00:00.000Z
+5325422c-9ac7-4d71-a0a4-a1890d8d1eaf,Komang Sari (Admin),sari@gopagym.id,$2b$10$dummyhashadminsari00000000000000000000000,admin,True,2025-05-01T00:00:00.000Z,2025-05-01T00:00:00.000Z

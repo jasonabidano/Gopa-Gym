@@ -30,6 +30,7 @@ const dateOf = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: WI
 const fromApiMember = (m) => ({
   id: m.id,
   memberCode: m.memberCode,
+  qrToken: m.qrToken,
   fullName: m.fullName,
   phone: m.phone,
   address: m.address || '',
@@ -357,10 +358,6 @@ export function StoreProvider({ children }) {
         return { ok: true, id, type: MEMBERSHIP_TYPE_LABEL[type] };
       },
 
-      addTransaction(tx) {
-        patch('transactions', (list) => [...list, { ...tx, id: nextId(list) }]);
-      },
-
       deleteAttendance(id) {
         if (isApiConfigured()) return apiCall(backend.checkins.remove(id));
         patch('attendance', (list) => list.filter((a) => a.id !== id));
@@ -368,17 +365,20 @@ export function StoreProvider({ children }) {
 
       // Langkah 1 check-in: cek QR dan nilai kelayakannya. Belum menyimpan apa pun.
       // Petugas mencocokkan wajah dengan foto, lalu memanggil checkIn() untuk konfirmasi.
-      lookupMember(raw) {
+      lookupMember(raw, memberId) {
         if (isApiConfigured()) {
           const text = (raw || '').trim();
           if (!text) return Promise.resolve({ ok: false, msg: 'Masukkan kode QR/barcode anggota.' });
+          // Cari manual kirim id member, soalnya server nolak kode anggota tanpa token QR
+          const body = memberId ? { memberId } : { qrValue: text };
           return backend.checkins
-            .lookup({ qrValue: text })
+            .lookup(body)
             .then((res) => {
               const local = data.members.find((m) => m.id === res.member.id);
               return {
                 ok: true,
                 raw: text,
+                memberId,
                 member: { ...res.member, phone: local?.phone ?? '' },
                 status: res.status,
                 membership: res.membership,
@@ -393,10 +393,11 @@ export function StoreProvider({ children }) {
       },
 
       // Langkah 2 check-in: simpan kehadiran setelah petugas menyatakan wajah cocok.
-      checkIn(raw) {
+      checkIn(raw, memberId) {
         if (isApiConfigured()) {
+          const body = memberId ? { memberId } : { qrValue: (raw || '').trim() };
           return backend.checkins
-            .create({ qrValue: (raw || '').trim() })
+            .create(body)
             .then((c) => refreshAll().then(() => ({ ok: true, msg: `Check-in ${c.member.fullName} berhasil.` })))
             .catch((err) => ({ ok: false, msg: err.message }));
         }

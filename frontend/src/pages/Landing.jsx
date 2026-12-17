@@ -93,6 +93,20 @@ function Eyebrow({ children }) {
   return <p data-reveal className="micro !text-lime">{children}</p>;
 }
 
+const BRANCHES = [
+  {
+    name: 'Cabang Utama',
+    address: config.gym.address,
+    query: `${config.gym.lat},${config.gym.lng}`,
+  },
+  {
+    name: 'Gopa Gym Antiga',
+    address: 'FFGV+7RJ, Jalan Raya Tengading Amlapura, Antiga Kelod, Manggis, Karangasem Regency, Bali 80871',
+    query: '-8.524287,115.494516',
+    mapsUrl: 'https://maps.app.goo.gl/vkt3VEYdm64adho98',
+  },
+];
+
 export default function Landing() {
   const { data } = useStore();
   const packages = data.packages.filter(isPackageActive).slice(0, 3);
@@ -434,23 +448,34 @@ export default function Landing() {
             {config.gym.address}
           </p>
         </div>
-        <div data-reveal className="mt-12 overflow-hidden rounded-2xl border border-border">
-          <iframe
-            title={t.mapTitle}
-            src={`https://www.google.com/maps?q=${config.gym.lat},${config.gym.lng}&z=17&output=embed`}
-            className="h-96 w-full border-0"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
+        <div className="mt-12 grid gap-8 md:grid-cols-2">
+          {BRANCHES.map((branch) => {
+            const q = encodeURIComponent(branch.query);
+            return (
+              <div key={branch.name} data-reveal>
+                <p className="font-display text-2xl uppercase">{branch.name}</p>
+                <p className="mt-2 text-sm text-muted">{branch.address}</p>
+                <div className="mt-6 overflow-hidden rounded-2xl border border-border">
+                  <iframe
+                    title={`${t.mapTitle} – ${branch.name}`}
+                    src={`https://www.google.com/maps?q=${q}&z=17&output=embed`}
+                    className="h-80 w-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                </div>
+                <a
+                  href={branch.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${q}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-block text-sm font-semibold uppercase tracking-wider text-lime"
+                >
+                  {t.openMaps}
+                </a>
+              </div>
+            );
+          })}
         </div>
-        <a
-          href={`https://www.google.com/maps?q=${config.gym.lat},${config.gym.lng}`}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-6 inline-block text-sm font-semibold uppercase tracking-wider text-lime"
-        >
-          {t.openMaps}
-        </a>
       </section>
 
       <footer id="footer" className="border-t border-border bg-base px-6 py-10">

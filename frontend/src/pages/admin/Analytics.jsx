@@ -1,8 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useStore } from '../../lib/store';
 import { addDays, downloadCsv, fmtDate, fmtRp, isMemberActive, PAYMENT_METHOD_LABEL, today } from '../../lib/utils';
 import { IconFilter } from '../../components/icons';
-import { Button, Card, Stat } from '../../components/ui';
+import { Button, Card, Stat, TabPanel, Tabs } from '../../components/ui';
+
+const MemberAnalytics = lazy(() => import('../../components/MemberAnalytics'));
+
+const TABS = [
+  { key: 'bi', label: 'Business Intelligence' },
+  { key: 'member', label: 'Member Analytics' },
+];
 
 const PERIODS = [
   { key: 'week', label: 'Minggu ini', title: 'minggu ini' },
@@ -23,6 +30,7 @@ function periodRange(key, t) {
 export default function Analytics() {
   const { data } = useStore();
   const t = today();
+  const [tab, setTab] = useState('bi');
   const [period, setPeriod] = useState('month');
   const [periodOpen, setPeriodOpen] = useState(false);
   const periodRef = useRef(null);
@@ -87,71 +95,81 @@ export default function Analytics() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative" ref={periodRef}>
-          <button
-            type="button"
-            aria-label="Filter periode"
-            aria-expanded={periodOpen}
-            title={`Periode: ${periodTitle}`}
-            onClick={() => setPeriodOpen((open) => !open)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-secondary text-muted transition hover:text-text"
-          >
-            <IconFilter size={16} />
-          </button>
-          {periodOpen && (
-            <div className="absolute left-0 top-[44px] z-30 w-40 rounded-xl border border-line bg-secondary p-1.5 shadow-xl shadow-black/40">
-              {PERIODS.map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => {
-                    setPeriod(p.key);
-                    setPeriodOpen(false);
-                  }}
-                  aria-pressed={period === p.key}
-                  className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider transition ${
-                    period === p.key ? 'bg-lime/10 text-lime' : 'text-muted hover:text-text'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          )}
+      <Tabs tabs={TABS} value={tab} onChange={setTab} label="Bagian analisis" />
+
+      <TabPanel id="bi" active={tab === 'bi'} className="mt-6">
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="relative" ref={periodRef}>
+            <button
+              type="button"
+              aria-label="Filter periode"
+              aria-expanded={periodOpen}
+              title={`Periode: ${periodTitle}`}
+              onClick={() => setPeriodOpen((open) => !open)}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-secondary text-muted transition hover:text-text"
+            >
+              <IconFilter size={16} />
+            </button>
+            {periodOpen && (
+              <div className="absolute left-0 top-[44px] z-30 w-40 rounded-xl border border-line bg-secondary p-1.5 shadow-xl shadow-black/40">
+                {PERIODS.map((p) => (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => {
+                      setPeriod(p.key);
+                      setPeriodOpen(false);
+                    }}
+                    aria-pressed={period === p.key}
+                    className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider transition ${
+                      period === p.key ? 'bg-lime/10 text-lime' : 'text-muted hover:text-text'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <Button variant="secondary" size="sm" onClick={exportCsv} className="ml-auto">
+            Ekspor CSV
+          </Button>
         </div>
-        <Button variant="secondary" size="sm" onClick={exportCsv} className="ml-auto">
-          Ekspor CSV
-        </Button>
-      </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Stat
-          label={`Pendapatan ${periodTitle}`}
-          value={fmtRp(revenue)}
-          hint={`${transactions.length} transaksi · ${fmtDate(range.from)} – ${fmtDate(range.to)}`}
-        />
-        <Stat label="Tingkat perpanjangan" value={`${renewalRate}%`} hint={`${renewed} dari ${withAny} anggota`} />
-        <Stat label="Membership aktif" value={statusCount.active} hint={`${Math.round((statusCount.active / totalMembers) * 100)}% dari anggota`} />
-      </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Stat
+            label={`Pendapatan ${periodTitle}`}
+            value={fmtRp(revenue)}
+            hint={`${transactions.length} transaksi · ${fmtDate(range.from)} – ${fmtDate(range.to)}`}
+          />
+          <Stat label="Tingkat perpanjangan" value={`${renewalRate}%`} hint={`${renewed} dari ${withAny} anggota`} />
+          <Stat
+            label="Membership aktif"
+            value={statusCount.active}
+            hint={`${Math.round((statusCount.active / totalMembers) * 100)}% dari anggota`}
+          />
+        </div>
 
-      <div className="mt-4">
-        <Card>
-          <p className="micro">Paket terlaris {periodTitle}</p>
-          <ul className="mt-5 divide-y divide-border">
-            {pkgSales.map((p) => (
-              <li key={p.name} className="flex justify-between py-3 text-sm">
-                <span>{p.name}</span>
-                <span className="text-lime">{p.count} transaksi</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
+        <div className="mt-4">
+          <Card>
+            <p className="micro">Paket terlaris {periodTitle}</p>
+            <ul className="mt-5 divide-y divide-border">
+              {pkgSales.map((p) => (
+                <li key={p.name} className="flex justify-between py-3 text-sm">
+                  <span>{p.name}</span>
+                  <span className="text-lime">{p.count} transaksi</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </TabPanel>
 
-      <p className="mt-6 text-xs text-muted">
-        Prediksi pendapatan dengan Machine Learning dan data dari API Data Science belum terhubung ke halaman ini.
-      </p>
+      <TabPanel id="member" active={tab === 'member'} className="mt-6">
+        <Suspense fallback={null}>
+          <MemberAnalytics />
+        </Suspense>
+      </TabPanel>
     </>
   );
 }

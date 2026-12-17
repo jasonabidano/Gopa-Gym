@@ -12,7 +12,8 @@ const productSchema = Joi.object({
   kind: Joi.string().valid('visit', 'goods').required().label('Jenis produk'),
   // Satuan kosong disimpan null, tandanya satuannya belum tau
   unit: Joi.string().trim().max(20).allow(null).empty('').default(null).label('Satuan'),
-  price: Joi.number().integer().min(1).required().label('Harga'),
+  // Biar total di kasir selalu kelipatan seribu, sama kayak daftar harga gym
+  price: Joi.number().integer().min(1).multiple(1000).required().label('Harga'),
   isActive: Joi.boolean().label('Status aktif'),
 })
 

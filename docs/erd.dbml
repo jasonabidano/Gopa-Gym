@@ -148,15 +148,14 @@ Table checkins {
 
 Table chat_logs {
   id uuid [pk, default: `gen_random_uuid()`]
-  user_id uuid [ref: > users.id, note: 'Null jika pengguna tidak login']
-  session_id varchar(64) [not null]
+  session_id varchar(64) [not null, note: 'Dari chatbot, sama buat semua pesan dalam satu obrolan']
   message text [not null]
   reply text [not null]
-  intent varchar(50)
-  confidence real
+  intent varchar(50) [not null]
+  confidence real [not null]
   created_at timestamptz [not null, default: `now()`]
 
-  Note: 'Riwayat chatbot (side quest). BELUM DIBUAT, kolom final nunggu kontrak API dengan Juana.'
+  Note: 'Riwayat chatbot (side quest). Diisi backend tiap pertanyaan yang dijawab lewat POST /chat. PJ: Bintang (backend), Juana (chatbot).'
 }
 
 Table dashboard_analytics {

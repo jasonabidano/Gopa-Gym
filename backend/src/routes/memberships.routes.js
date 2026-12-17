@@ -25,9 +25,10 @@ const voidSchema = Joi.object({
 
 const isUuid = (value) => !Joi.string().uuid().validate(value).error
 
+// Member nonaktif tetap dicari, riwayatnya masih dipakai halaman admin
 const findMemberOrThrow = async (id) => {
   const member = isUuid(id) ? await prisma.member.findUnique({ where: { id } }) : null
-  if (!member || member.deletedAt) {
+  if (!member) {
     throw new NotFoundError('Member tidak ditemukan')
   }
   return member
@@ -54,7 +55,10 @@ router.post('/memberships', validateBody(membershipSchema), async (req, res) => 
   const today = todayWita()
   const requestedStart = parseStartDate(req.body.startDate, today)
 
-  await findMemberOrThrow(memberId)
+  const member = await findMemberOrThrow(memberId)
+  if (member.deletedAt) {
+    throw new ClientError('Member sudah dinonaktifkan')
+  }
 
   const pkg = await prisma.package.findUnique({ where: { id: packageId } })
   if (!pkg) {

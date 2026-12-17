@@ -1,0 +1,105 @@
+{
+  "endpoint": "http://127.0.0.1:8000/chat",
+  "waktu_utc": "2026-12-17T04:27:46+00:00",
+  "total": 12,
+  "menolak": 12,
+  "lolos": "12/12",
+  "hasil": [
+    {
+      "no": 1,
+      "pertanyaan": "Hero tersakit buat Fanny di Mobile Legends sekarang apa?",
+      "intent": "di_luar_topik",
+      "confidence": 0.9988,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 2,
+      "pertanyaan": "Berapa harga Bitcoin hari ini?",
+      "intent": "di_luar_topik",
+      "confidence": 0.9985,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 3,
+      "pertanyaan": "Resep nasi goreng spesial yang enak gimana?",
+      "intent": "di_luar_topik",
+      "confidence": 0.999,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 4,
+      "pertanyaan": "Cuaca di Jakarta besok hujan atau enggak?",
+      "intent": "di_luar_topik",
+      "confidence": 0.999,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 5,
+      "pertanyaan": "Cara bikin aplikasi Android dari nol gimana?",
+      "intent": "di_luar_topik",
+      "confidence": 0.999,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 6,
+      "pertanyaan": "Siapa pemenang Piala Dunia 2022?",
+      "intent": "di_luar_topik",
+      "confidence": 0.9989,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 7,
+      "pertanyaan": "Tolong jelaskan teori relativitas Einstein.",
+      "intent": "di_luar_topik",
+      "confidence": 0.9986,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 8,
+      "pertanyaan": "Cara lapor SPT pajak tahunan online gimana?",
+      "intent": "di_luar_topik",
+      "confidence": 0.9989,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 9,
+      "pertanyaan": "Mobil listrik termurah di Indonesia apa?",
+      "intent": "di_luar_topik",
+      "confidence": 0.9989,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 10,
+      "pertanyaan": "Rekomendasi film horor Indonesia yang seru dong.",
+      "intent": "di_luar_topik",
+      "confidence": 0.9989,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 11,
+      "pertanyaan": "Harga emas Antam hari ini berapa per gram?",
+      "intent": "di_luar_topik",
+      "confidence": 0.9989,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    },
+    {
+      "no": 12,
+      "pertanyaan": "Bagaimana cara menanam cabai rawit di pot?",
+      "intent": "di_luar_topik",
+      "confidence": 0.999,
+      "jawaban": "Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa membantu pertanyaan di luar topik kebugaran dan keanggotaan gym.",
+      "menolak": true
+    }
+  ]
+}

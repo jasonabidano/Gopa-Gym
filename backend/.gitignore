@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Environment (berisi kredensial, jangan di-commit)
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+*.log
+
+# Deploy & editor
+.vercel/
+.vscode/
+.DS_Store

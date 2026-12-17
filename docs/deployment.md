@@ -6,7 +6,7 @@ The app runs on one VPS at https://gopagym.my.id. Nginx serves the frontend buil
 |---|---|---|
 | Frontend | Static files in `/var/www/gopagym`, served by Nginx | `/` |
 | Backend | PM2 app `gopa-gym-backend` on port 3000 | `/api/` |
-| Chatbot | PM2 app `gopa-gym-chatbot` on `127.0.0.1:8000` | `/chatbot/` |
+| Chatbot | PM2 app `gopa-gym-chatbot` on `127.0.0.1:8000` | `/api/v1/chat` through the backend, and `/chatbot/` |
 | Database | Supabase, outside the VPS | none |
 
 The VPS is a SumoPod server with Ubuntu 24.04, 2 vCPUs and 4 GB of RAM. It has 4 GB because the chatbot loads an IndoBERT model of about 500 MB when it starts.
@@ -49,6 +49,7 @@ npm ci --omit=dev
 | `DATABASE_URL` | The Supabase pooler URL (port 6543), the same as in a laptop's `.env` |
 | `JWT_SECRET` | A new value from `openssl rand -hex 32`, so a token made on a laptop does not work on the server |
 | `CORS_ORIGIN` | `https://gopagym.my.id` |
+| `CHATBOT_URL` | `http://127.0.0.1:8000`, the chatbot on the same server |
 
 `DIRECT_URL` and `SEED_ADMIN_PASSWORD` are left out, because migrations and the seed never run on the server. The server's time zone does not matter to the backend, because every date is calculated in WITA.
 
@@ -94,9 +95,9 @@ Create `frontend/.env.production.local`:
 | Variable | Value |
 |---|---|
 | `VITE_API_URL` | `https://gopagym.my.id` |
-| `VITE_CHATBOT_URL` | `https://gopagym.my.id/chatbot` |
+| `VITE_CHATBOT_URL` | `https://gopagym.my.id/api/v1` |
 
-Vite puts these values into the public JavaScript, so never put a password or key in a `VITE_` variable. When `VITE_API_URL` is set, the login page hides the demo accounts and logs in through the backend.
+The chatbot goes through the backend, which saves every answer in `chat_logs`. Vite puts these values into the public JavaScript, so never put a password or key in a `VITE_` variable. When `VITE_API_URL` is set, the login page hides the demo accounts and logs in through the backend.
 
 ```bash
 npm run build
@@ -145,6 +146,12 @@ The build is copied to `/var/www`, because Nginx may not be allowed to read file
        # Login dipisah biar bisa dikasih batas request sendiri
        location = /api/v1/auth/login {
            limit_req zone=login burst=5 nodelay;
+           proxy_pass http://127.0.0.1:3000;
+       }
+
+       # Chatbot lewat backend dibatasi juga, ~* biar /api/v1/Chat atau /api/v1/chat/ gak lolos dari batasnya
+       location ~* ^/api/v1/chat/?$ {
+           limit_req zone=chatbot burst=10 nodelay;
            proxy_pass http://127.0.0.1:3000;
        }
 
@@ -207,7 +214,7 @@ Then run what the change needs:
 | `backend/` | `pm2 restart gopa-gym-backend`. Run `npm ci --omit=dev` in `backend/` first if `package-lock.json` changed. |
 | `frontend/` | In `frontend/`, `npm run build`, then `sudo cp -r dist/. /var/www/gopagym/`. Run `npm ci` first if `package-lock.json` changed. |
 | `chatbot/` | `pm2 restart gopa-gym-chatbot`. Run the `pip install` above first if `requirements.txt` changed. |
-| A migration | Apply it from a laptop before restarting the backend. |
+| A migration | Apply it from a laptop. Then run `npx prisma generate` in `backend/` on the server before restarting the backend, so the Prisma Client knows the new schema. |
 
 When a change needs new code on both sides, restart the backend before copying the new frontend build.
 

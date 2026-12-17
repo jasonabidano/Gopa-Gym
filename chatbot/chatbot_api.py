@@ -8,6 +8,7 @@ Model IndoBERT diambil dari Hugging Face (`CHATBOT_MODEL_NAME`) dan dimuat
 sekali saat import, bukan per request. Repo private: set `HF_TOKEN`.
 """
 
+import logging
 import os
 import random
 import re
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import torch
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from pydantic import BaseModel
@@ -26,11 +27,18 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+BACKUP_GEMINI_API_KEY = os.getenv("BACKUP_GEMINI_API_KEY")
 MODEL_ID = os.getenv("GEMINI_MODEL_ID", "gemini-3.5-flash-lite")
 CONFIDENCE_THRESHOLD = 0.5
 KB_PATH = Path("gopa_gym_knowledge_base.md")
 MAX_MESSAGE_CHARS = 500
 SESSION_TTL_SECONDS = 30 * 60  # 30 menit
+logger = logging.getLogger(__name__)
+
+
+class GeminiServiceError(RuntimeError):
+    """Raised when Gemini is unavailable with all configured API keys."""
+
 
 # Repo HF: isi kanal model fine-tuned + tokenizer. Folder lokal juga bisa
 # diset dengan path absolut (mis. models/Transformers/indobert_intent).
@@ -173,9 +181,6 @@ def recommendation_question(slot: str) -> str:
 
 def jawaban_gemini(teks_user: str, intent: str, context: str) -> str:
     """Jawab hanya dengan konteks satu intent dari knowledge base."""
-    if not GEMINI_API_KEY:
-        return "Konfigurasi GEMINI_API_KEY belum tersedia. Silakan cek file .env."
-
     prompt = f"""
 Anda adalah asisten virtual khusus Gopa Gym.
 Jawab pertanyaan user menggunakan hanya KONTEKS berikut.
@@ -197,20 +202,38 @@ PERTANYAAN USER:
 {teks_user}
 """
 
-    try:
-        client = genai.Client(api_key=GEMINI_API_KEY)
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt,
+    configured_keys = []
+    if GEMINI_API_KEY:
+        configured_keys.append(("primary", GEMINI_API_KEY))
+    if BACKUP_GEMINI_API_KEY and BACKUP_GEMINI_API_KEY != GEMINI_API_KEY:
+        configured_keys.append(("backup", BACKUP_GEMINI_API_KEY))
+    if not configured_keys:
+        raise GeminiServiceError(
+            "Layanan jawaban AI belum dikonfigurasi. Silakan hubungi pengelola."
         )
-        if not response.text:
-            raise RuntimeError("Gemini tidak menghasilkan teks jawaban")
-        return response.text.strip()
-    except Exception:
-        return (
-            "Maaf, layanan jawaban otomatis sedang tidak tersedia. "
-            "Silakan coba lagi beberapa saat lagi."
-        )
+
+    last_error = None
+    for key_name, api_key in configured_keys:
+        try:
+            client = genai.Client(api_key=api_key)
+            response = client.models.generate_content(
+                model=MODEL_ID,
+                contents=prompt,
+            )
+            if not response.text:
+                raise RuntimeError("Gemini tidak menghasilkan teks jawaban")
+            return response.text.strip()
+        except Exception as exc:
+            last_error = exc
+            logger.warning(
+                "Gemini generation failed with %s API key (%s)",
+                key_name,
+                type(exc).__name__,
+            )
+
+    raise GeminiServiceError(
+        "Layanan jawaban AI sedang tidak tersedia. Silakan coba lagi nanti."
+    ) from last_error
 
 
 def parse_number(teks: str) -> float | None:
@@ -230,6 +253,9 @@ def collect_recommendation_slot(state: dict, teks: str, knowledge: dict[str, str
     if teks.strip().lower() in {"batal", "cancel", "keluar"}:
         state.clear()
         return "Pengisian rekomendasi dibatalkan."
+
+    if state["current_slot"] is None:
+        return generate_recommendation(state, knowledge)
 
     slot = state["current_slot"]
 
@@ -258,6 +284,11 @@ def collect_recommendation_slot(state: dict, teks: str, knowledge: dict[str, str
     if state["current_slot"]:
         return recommendation_question(state["current_slot"])
 
+    return generate_recommendation(state, knowledge)
+
+
+def generate_recommendation(state: dict, knowledge: dict[str, str]) -> str:
+    """Generate from completed recommendation data, retaining it if Gemini fails."""
     data = state["data"]
     tinggi_m = data["tinggi_cm"] / 100
     bmi = data["berat_kg"] / (tinggi_m * tinggi_m)
@@ -429,5 +460,8 @@ def chat(req: ChatRequest) -> ChatResponse:
             "Silakan ringkas pertanyaan Anda.",
         )
 
-    hasil = route_chat(text, knowledge_base, _session_state(session_id))
+    try:
+        hasil = route_chat(text, knowledge_base, _session_state(session_id))
+    except GeminiServiceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return ChatResponse(session_id=session_id, **hasil)

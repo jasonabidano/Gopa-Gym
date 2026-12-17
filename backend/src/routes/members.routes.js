@@ -1,15 +1,17 @@
 const express = require('express')
 const Joi = require('joi')
+const bcrypt = require('bcryptjs')
 const prisma = require('../db')
-const { NotFoundError } = require('../errors')
+const { ClientError, NotFoundError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
-const { todayWita, toDateOnly } = require('../utils/date')
+const { todayWita } = require('../utils/date')
+const { withLatestMembership, formatMember } = require('../services/member')
 
 const router = express.Router()
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
 
-// Dipakai buat tambah dan edit, email dan password member nyusul bareng fitur login
+// Dipakai buat tambah dan edit, akun login cuma bisa dibikin pas tambah
 const memberSchema = Joi.object({
   fullName: Joi.string().trim().max(100).required().label('Nama'),
   phone: Joi.string().trim().pattern(/^[0-9+\-\s]{8,20}$/).required().label('Nomor telepon')
@@ -22,42 +24,16 @@ const memberSchema = Joi.object({
   isActive: Joi.boolean().label('Status aktif'),
 })
 
+// Akun login opsional, member tanpa akun tetap bisa check-in lewat petugas
+const createMemberSchema = memberSchema
+  .keys({
+    email: Joi.string().trim().lowercase().email().max(255).label('Email'),
+    password: Joi.string().min(8).label('Password'),
+  })
+  .and('email', 'password')
+  .messages({ 'object.and': 'Email dan password harus diisi bersamaan' })
+
 const isUuid = (value) => !Joi.string().uuid().validate(value).error
-
-const withLatestMembership = {
-  memberships: {
-    where: { voidedAt: null },
-    orderBy: { endDate: 'desc' },
-    take: 1,
-    select: { endDate: true },
-  },
-}
-
-// Status dihitung dari periode paling akhir, jadi gak perlu disimpan
-const formatMember = (m) => {
-  const latest = m.memberships[0]
-  let membershipStatus = 'none'
-  if (latest) {
-    membershipStatus = latest.endDate >= todayWita() ? 'active' : 'expired'
-  }
-
-  return {
-    id: m.id,
-    memberCode: m.memberCode,
-    qrToken: m.qrToken,
-    fullName: m.fullName,
-    phone: m.phone,
-    address: m.address,
-    gender: m.gender,
-    birthDate: m.birthDate ? toDateOnly(m.birthDate) : null,
-    photoUrl: m.photoUrl,
-    joinedAt: toDateOnly(m.joinedAt),
-    isActive: !m.deletedAt,
-    membershipStatus,
-    membershipEndDate: latest ? toDateOnly(latest.endDate) : null,
-    createdAt: m.createdAt,
-  }
-}
 
 const findMemberOrThrow = async (id) => {
   const member = isUuid(id)
@@ -110,10 +86,26 @@ router.get('/:id', async (req, res) => {
   res.json({ status: 'success', data: { member: formatMember(member) } })
 })
 
-router.post('/', validateBody(memberSchema), async (req, res) => {
-  const data = toData(req.body)
+router.post('/', validateBody(createMemberSchema), async (req, res) => {
+  const { email, password, ...body } = req.body
+  const data = toData(body)
   data.memberCode = await nextMemberCode()
   if (!data.joinedAt) data.joinedAt = todayWita()
+
+  if (email) {
+    const emailOwner = await prisma.user.findUnique({ where: { email } })
+    if (emailOwner) {
+      throw new ClientError('Email sudah digunakan akun lain')
+    }
+    data.user = {
+      create: {
+        name: data.fullName,
+        email,
+        passwordHash: await bcrypt.hash(password, 10),
+        role: 'member',
+      },
+    }
+  }
 
   const member = await prisma.member.create({ data, include: withLatestMembership })
   res.status(201).json({ status: 'success', message: 'Member berhasil ditambahkan', data: { member: formatMember(member) } })

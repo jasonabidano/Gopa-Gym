@@ -89,7 +89,7 @@ POST /chat     -> {"session_id", "intent", "confidence", "jawaban"}
 # payload: {"message": "harga paket?", "session_id": "opsional"}
 ```
 
-Model IndoBERT tidak ikut repo (`.gitignore`): di lokal diambil dari `models/Transformers/indobert_intent/`, di deploy dari Hugging Face (`CHATBOT_MODEL_NAME`, repo private perlu `HF_TOKEN`). Deploy produksi memakai Railway lewat `chatbot/Procfile` (Nixpacks), bukan Docker.
+Model IndoBERT tidak ikut repo (`.gitignore`): di lokal diambil dari `models/Transformers/indobert_intent/`, di deploy dari Hugging Face (`CHATBOT_MODEL_NAME`, repo private perlu `HF_TOKEN`). Deploy produksi memakai VPS dengan start command `chatbot/Procfile` (uvicorn), bukan Docker.
 
 Detail teknis (routing, 14 intent, slot filling, konfigurasi env, deploy, troubleshooting) ada di [chatbot/README.md](chatbot/README.md).
 

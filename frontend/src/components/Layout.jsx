@@ -14,6 +14,7 @@ import {
   IconLogout,
   IconMembers,
   IconPackages,
+  IconProducts,
   IconQr,
   IconSearch,
   IconSettings,
@@ -27,6 +28,7 @@ const ADMIN_NAV = [
   { key: 'transactions', label: 'Transactions', to: '/admin/transactions', icon: IconTransactions },
   { key: 'attendance', label: 'Attendance', to: '/admin/attendance', icon: IconAttendance },
   { key: 'packages', label: 'Packages', to: '/admin/packages', icon: IconPackages, section: 'Setup' },
+  { key: 'products', label: 'Products', to: '/admin/products', icon: IconProducts },
   { key: 'analytics', label: 'Analytics', to: '/admin/analytics', icon: IconAnalytics, section: 'Insights' },
 ];
 
@@ -34,6 +36,7 @@ const ADMIN_TITLES = {
   '/admin': 'Dashboard',
   '/admin/members': 'Members',
   '/admin/packages': 'Packages',
+  '/admin/products': 'Products',
   '/admin/checkin': 'QR Check-in',
   '/admin/attendance': 'Attendance',
   '/admin/transactions': 'Transactions',

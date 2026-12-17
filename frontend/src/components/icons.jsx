@@ -78,6 +78,19 @@ export function IconPackages(props) {
   );
 }
 
+export function IconProducts(props) {
+  return (
+    <Ico {...props}>
+      <path
+        d="M0 0L7 0L16 9L9 16L0 7L0 0ZM5.25 4A1.25 1.25 0 1 1 2.75 4A1.25 1.25 0 1 1 5.25 4Z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </Ico>
+  );
+}
+
 export function IconQr(props) {
   return (
     <Ico {...props}>
@@ -150,6 +163,71 @@ export function IconLogout(props) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </Ico>
+  );
+}
+
+export function IconRenew({ size = 14, ...props }) {
+  return (
+    <Ico size={size} viewBox="0 0 14 14" {...props}>
+      <path
+        d="M11.5 7A4.5 4.5 0 1 1 10.2 3.8M10.5 1.5V4H8"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Ico>
+  );
+}
+
+export function IconHistory({ size = 14, ...props }) {
+  return (
+    <Ico size={size} viewBox="0 0 14 14" {...props}>
+      <path
+        d="M1.5 7A5.5 5.5 0 1 0 2.6 3.7M1.5 1.5V3.8H3.8M7 4V7.2L9 8.5"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Ico>
+  );
+}
+
+export function IconEdit({ size = 14, ...props }) {
+  return (
+    <Ico size={size} viewBox="0 0 14 14" {...props}>
+      <path
+        d="M8.8 2.4L11.6 5.2L5 11.8H2.2V9L8.8 2.4ZM7.6 3.6L10.4 6.4"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Ico>
+  );
+}
+
+export function IconCheck({ size = 14, ...props }) {
+  return (
+    <Ico size={size} viewBox="0 0 14 14" {...props}>
+      <path
+        d="M2.5 7.5L5.5 10.5L11.5 3.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Ico>
+  );
+}
+
+export function IconBan({ size = 14, ...props }) {
+  return (
+    <Ico size={size} viewBox="0 0 14 14" {...props}>
+      <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M3.3 10.7L10.7 3.3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
     </Ico>
   );
 }

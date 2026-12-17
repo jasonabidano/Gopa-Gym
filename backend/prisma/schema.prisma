@@ -255,3 +255,17 @@ model DashboardAnalytics {
 
   @@map("dashboard_analytics")
 }
+
+// Riwayat chatbot, 1 baris = 1 pertanyaan yang dijawab lewat POST /chat
+model ChatLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // Sama buat semua pesan dalam satu obrolan
+  sessionId  String   @map("session_id") @db.VarChar(64)
+  message    String
+  reply      String
+  intent     String   @db.VarChar(50)
+  confidence Float    @db.Real
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("chat_logs")
+}

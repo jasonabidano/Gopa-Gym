@@ -317,6 +317,16 @@
           }
         },
         {
+          "name": "Tambah produk harga bukan kelipatan (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Harga harus kelipatan 1000'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Produk\",\n  \"kind\": \"goods\",\n  \"unit\": \"botol\",\n  \"price\": 5500\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/products", "host": ["{{apiHost}}"], "path": ["api", "v1", "products"] }
+          }
+        },
+        {
           "name": "Detail produk",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
           "request": {
@@ -430,6 +440,33 @@
       ]
     },
     {
+      "name": "Chatbot",
+      "item": [
+        {
+          "name": "Tanya chatbot tanpa login (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.test('Ada jawaban', () => pm.expect(pm.response.json().jawaban).to.be.a('string').and.not.empty)"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Gopa Gym buka jam berapa?\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/chat", "host": ["{{apiHost}}"], "path": ["api", "v1", "chat"] }
+          }
+        },
+        {
+          "name": "Tanya chatbot pesan kosong (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Pesan tidak boleh kosong'))"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/chat", "host": ["{{apiHost}}"], "path": ["api", "v1", "chat"] }
+          }
+        }
+      ]
+    },
+    {
       "name": "Bersihkan data tes",
       "item": [
         {
@@ -451,10 +488,20 @@
           }
         },
         {
+          "name": "Riwayat membership member nonaktif",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/memberships", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "memberships"] }
+          }
+        },
+        {
           "name": "Nonaktifkan paket tes",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
           "request": {
-            "method": "DELETE",
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Paket\",\n  \"durationDays\": 30,\n  \"price\": 150000,\n  \"isActive\": false\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/packages/{{packageId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages", "{{packageId}}"] }
           }
         },

@@ -14,7 +14,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 | Money | Integer rupiah, for example `100000`. |
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
-| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login and the package list. Only `admin` accounts can use them. |
+| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list and the chatbot. Only `admin` accounts can use them, except [`GET /me`](#members-own-data-built), which is only for `member` accounts. |
 
 ### Response shapes
 
@@ -24,7 +24,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 { "status": "error", "message": "Terjadi kesalahan pada server" }
 ```
  
-`message` is Indonesian and safe to show to staff as is. Status codes: `200` ok, `201` created, `400` invalid input, `401` not logged in, `403` no access, `404` not found, `500` server error.
+`message` is Indonesian and safe to show to staff as is. Status codes: `200` ok, `201` created, `400` invalid input, `401` not logged in, `403` no access, `404` not found, `500` server error, `503` the chatbot cannot be reached.
 
 ### Membership dates
 
@@ -55,9 +55,9 @@ Response `data`:
 
 - `200`, message `Login berhasil`. The token lasts one day. Send it as `Authorization: Bearer <token>`.
 - The server takes the recorder from the token, so no body has a `staffId`.
-- On every endpoint except health, login and the package list, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
-- A `member` account gets `403` `Akses hanya untuk admin` on those endpoints.
-- `memberId` is set for a `member` account and `null` for an admin. Member accounts are not made yet.
+- On every endpoint except health, login, the package list and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
+- A `member` account gets `403` `Akses hanya untuk admin` on those endpoints, and reads its own data from [`GET /me`](#members-own-data-built).
+- `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built).
 - Letter case and spaces around `email` are ignored.
 - `401` `Email atau password salah` for an unknown email, a wrong password or a deactivated account. All three get the same message, so it does not show which emails exist. `400` for an empty field.
 - The seeded admin is `admin@example.com`, with the password from `SEED_ADMIN_PASSWORD` in the backend `.env`.
@@ -85,9 +85,9 @@ Response `data`:
 | GET | `/packages/:id` | | `200` `data.package` |
 | POST | `/packages` | `name`, `durationDays`, `price`, `description?` | `201` `data.package` |
 | PUT | `/packages/:id` | same as POST, plus `isActive?` | `200` `data.package` |
-| DELETE | `/packages/:id` | | `200`, sets `isActive: false` |
+| DELETE | `/packages/:id` | | `200`, deletes the package for good |
 
-Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1. Unknown or malformed `id` gives `404`. DELETE never removes the row, because old memberships still point to it.
+Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1. Unknown or malformed `id` gives `404`. DELETE only works while no membership uses the package. A used package gets `400` `Paket sudah dipakai di riwayat membership, tidak bisa dihapus. Nonaktifkan saja.`, because old memberships still point to it, so take it off sale with PUT `isActive: false` instead.
 
 `GET /packages` works without a token, because the landing page shows the packages. The other package endpoints need an admin token.
 
@@ -118,8 +118,8 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 |---|---|---|---|
 | GET | `/members` | | `200` `data.members[]`. `?search=` matches name, code or phone. `?active=true` hides deactivated members |
 | GET | `/members/:id` | | `200` `data.member` |
-| POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `photoUrl?` | `201` `data.member` |
-| PUT | `/members/:id` | same as POST, plus `isActive?` | `200` `data.member` |
+| POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `photoUrl?`, `email?`, `password?` | `201` `data.member` |
+| PUT | `/members/:id` | same as POST without `email` and `password`, plus `isActive?` | `200` `data.member` |
 | DELETE | `/members/:id` | | `200`, deactivates the member |
 
 Rules:
@@ -129,7 +129,26 @@ Rules:
 - `qrToken` is made by the server and cannot be set. The member's QR holds `memberCode|qrToken`, for example `GPA-0001|A360086B`.
 - `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period that is not voided.
 - DELETE never removes the row, because payments and check-ins still point to it. `PUT` with `isActive: true` brings the member back.
-- `email` and `password` for the member's login account are still ignored. They come with member accounts.
+- `email` and `password` on POST make the member's login account, with the role `member`. Both are optional, but must be sent together (`400` `Email dan password harus diisi bersamaan`). `email` must be a valid email that no other account uses (`400` `Email sudah digunakan akun lain`), and `password` needs at least 8 characters. Leave both out for a member without an account. PUT cannot change them yet.
+
+## Member's Own Data (built)
+
+`GET /me` with the token of a `member` account. The member is taken from the token, so a member only ever gets their own data.
+
+Response `data`:
+
+```json
+{
+  "member": { "id": "uuid", "memberCode": "GPA-0001", "qrToken": "A360086B", "fullName": "Member Contoh 1" },
+  "memberships": [{ "id": "uuid", "type": "activation", "startDate": "2026-12-01", "endDate": "2026-12-30" }],
+  "lastCheckin": { "checkinDate": "2026-12-16", "checkedInAt": "timestamp" }
+}
+```
+
+- `member` is the full [Member object](#members-built), shortened above. The member's QR holds `memberCode|qrToken`.
+- `memberships` are full [Membership objects](#memberships-built), newest first. Voided periods are left out.
+- `lastCheckin` is `null` before the member's first check-in.
+- An admin token gets `403` `Akses hanya untuk member`.
 
 ## Memberships (built)
 
@@ -172,7 +191,7 @@ Rules:
 - `payment.method` is `cash`, `transfer` or `qris`. `payment.amount` is optional and defaults to the package price.
 - Every activation or renewal creates exactly one payment, saved together.
 - `201`, message `Membership berhasil diaktifkan` or `Membership berhasil diperpanjang`, `data.membership`.
-- `404` for an unknown member or package. `400` for invalid input, an unknown staff member, or an inactive package (`Paket sudah tidak dijual`).
+- `404` for an unknown member or package. `400` for invalid input, a deactivated member (`Member sudah dinonaktifkan`), an unknown staff member, or an inactive package (`Paket sudah tidak dijual`).
 
 ### Void a membership: `POST /memberships/:id/void`
 
@@ -198,7 +217,7 @@ Rules:
 
 `status` is `active`, `expired` or `none`. Voided periods are skipped. `membership` is the current period, or the last one when expired, or `null`. `daysLeft` counts to the last renewed period (`0` means today is the last day). Check-in uses the same rule on the server (`src/services/membership.js`).
 
-Both member endpoints return `404` for an unknown or deleted member.
+Both member endpoints return `404` for an unknown member. They still work for a deactivated member, since `GET /members` lists deactivated members too.
 
 ## Check-in (built)
 
@@ -262,7 +281,7 @@ Rules:
 
 Rules:
 
-- `name` up to 100 characters, `price` at least 1.
+- `name` up to 100 characters, `price` at least 1 and a multiple of 1000.
 - `kind` is `visit` (daily visitors, no stock) or `goods` (supplements and water).
 - `unit` is up to 20 characters. An empty or missing `unit` is saved as `null`, meaning it is not known yet. PUT replaces the whole product, so a PUT without `unit` clears it.
 - The list shows active products first, then `visit` before `goods`, then by name.
@@ -480,6 +499,25 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 - `400` `Tahun harus berformat YYYY` for a bad `year`.
 - The frontend builds the CSV download from `months` with its existing `downloadCsv`.
 
+## Chatbot (built)
+
+`POST /chat`, without a token, because visitors of the landing page use the chatbot too. The backend passes the message on to the chatbot API (`chatbot/chatbot_api.py`), saves the question and the answer in `chat_logs`, and returns the chatbot's answer.
+
+```json
+{ "message": "Gopa Gym buka jam berapa?", "session_id": "3f2b9c..." }
+```
+
+Response, exactly as the chatbot API sends it, without `status` and `data`, so the frontend only needs `VITE_CHATBOT_URL` pointed at `/api/v1`:
+
+```json
+{ "session_id": "3f2b9c...", "intent": "info_lokasi_jam_buka", "confidence": 0.97, "jawaban": "..." }
+```
+
+- `message` is required, up to 500 characters, otherwise `400`.
+- Leave `session_id` out on the first message, then send the one from the last answer, so the chatbot keeps the conversation going. A session ends after 30 minutes without messages.
+- The field names come from the chatbot API, so they are snake_case, unlike the rest of this contract.
+- `503` `Chatbot sedang tidak dapat dihubungi` when the chatbot API is down or answers with an error, for example when Gemini is unavailable. Nothing is saved, and the frontend answers from its own keyword list.
+
 ## Cashier and Recap (planned)
 
 Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
@@ -500,7 +538,7 @@ Already built: [Products](#products-built), [Sales](#sales-built), [Transactions
 | Area | Owner | Proposal |
 |---|---|---|
 | Payments | Putu Eka | The transaction list is `GET /transactions` (see Cashier and Shift Recap). Payments are created through `POST /memberships` |
-| Chatbot | Juana | Contract follows from the chatbot API |
+| Chatbot | Juana | **Built** as [`POST /chat`](#chatbot-built), which passes messages on to the chatbot API |
 | Analytics | Dwira, Jason | Contract follows from the Data Science API |
 
 ## Decisions Needed
@@ -516,5 +554,5 @@ The frontend currently differs from the backend on these points. Each has a reco
 | 5 | Payments | optional, standalone transactions, Debit method | one payment per period, no Debit | **One payment per period.** Daily visitors and products go through the cashier (`POST /sales`) instead of standalone transactions. Add Debit only if Gopa Gym accepts it. |
 | 6 | Owner role | disabled | admin, member | **Done.** Admin only (team meeting, 8 Dec). The gym owner uses an admin account. |
 | 7 | Admin page access | editable per page | fixed per role | **Fixed per role for the MVP.** Editable access can come later. |
-| 8 | Deleting | permanent | members, packages and products are deactivated | **Deactivate.** History, recaps and analytics need the old rows. A "Hapus" button can stay, as long as it deactivates. |
+| 8 | Deleting | members are deactivated, a package can be deactivated or deleted for good | members and products are deactivated, a package is deleted only while no membership uses it | **Done.** History, recaps and analytics keep their old rows, because a used package can only be deactivated. |
 | 9 | Field names | `name`, `code`, `start`, `end`, `joinDate` | `fullName`, `memberCode`, `startDate`, `endDate`, `joinedAt` | **Use the API names** from this document. |

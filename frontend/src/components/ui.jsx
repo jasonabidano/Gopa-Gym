@@ -325,6 +325,68 @@ export function Badge({ status }) {
   );
 }
 
+// Tab horizontal: panah kiri/kanan untuk pindah, Home/End ke ujung
+export function Tabs({ tabs, value, onChange, label = 'Bagian halaman', className = '' }) {
+  const ref = useRef(null);
+
+  const onKeyDown = (e) => {
+    const idx = tabs.findIndex((tab) => tab.key === value);
+    if (idx < 0) return;
+
+    let next = null;
+    if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    if (next === null) return;
+
+    e.preventDefault();
+    onChange(tabs[next].key);
+    ref.current?.querySelectorAll('[role="tab"]')[next]?.focus();
+  };
+
+  return (
+    <div
+      ref={ref}
+      role="tablist"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      className={`flex gap-1 overflow-x-auto border-b border-border ${className}`}
+    >
+      {tabs.map((tab) => {
+        const selected = tab.key === value;
+        return (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            id={`tab-${tab.key}`}
+            aria-selected={selected}
+            aria-controls={`panel-${tab.key}`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(tab.key)}
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-3 font-condensed text-sm font-bold uppercase tracking-[0.09em] transition ${
+              selected ? 'border-lime text-lime' : 'border-transparent text-muted hover:text-text'
+            }`}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Isi tab yang tidak aktif tidak dirender, jadi halaman tidak menumpuk
+export function TabPanel({ id, active, className = '', children }) {
+  if (!active) return null;
+  return (
+    <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} className={className}>
+      {children}
+    </div>
+  );
+}
+
 export function PageHeader({ title, subtitle, action }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">

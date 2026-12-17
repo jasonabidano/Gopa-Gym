@@ -28,6 +28,21 @@ import {
   inputCls,
   useSaveState,
 } from '../../components/ui';
+import { IconBan, IconCheck, IconEdit, IconHistory, IconQr, IconRenew, IconTrash } from '../../components/icons';
+
+const ActionIcon = ({ label, danger = false, onClick, children }) => (
+  <button
+    type="button"
+    title={label}
+    aria-label={label}
+    onClick={onClick}
+    className={`flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted transition ${
+      danger ? 'hover:text-danger' : 'hover:text-lime'
+    }`}
+  >
+    {children}
+  </button>
+);
 import Barcode from '../../components/Barcode';
 
 const EMPTY = { fullName: '', phone: '', email: '', address: '', password: '', photoUrl: null };
@@ -291,37 +306,41 @@ export default function Members() {
   };
 
   const renderActions = (m) => (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold uppercase tracking-wider">
+    <div className="flex flex-wrap items-center gap-2">
       {isMemberActive(m) && (
         <>
-          <button className="text-muted hover:text-lime" onClick={() => openRenew(m)}>
-            Perpanjang
-          </button>
-          <button className="text-muted hover:text-lime" onClick={() => openHistory(m)}>
-            Riwayat
-          </button>
-          <button
-            className="text-muted hover:text-lime"
+          <ActionIcon label="Perpanjang" onClick={() => openRenew(m)}>
+            <IconRenew />
+          </ActionIcon>
+          <ActionIcon label="Riwayat" onClick={() => openHistory(m)}>
+            <IconHistory />
+          </ActionIcon>
+          <ActionIcon
+            label="Barcode"
             onClick={() => {
               setBarcodeMember(m);
               setModal('barcode');
             }}
           >
-            Barcode
-          </button>
+            <IconQr size={14} />
+          </ActionIcon>
         </>
       )}
-      <button className="text-muted hover:text-lime" onClick={() => openEdit(m)}>
-        Edit
-      </button>
+      <ActionIcon label="Edit" onClick={() => openEdit(m)}>
+        <IconEdit />
+      </ActionIcon>
       {isMemberActive(m) ? (
-        <button className="text-muted hover:text-danger" onClick={() => remove(m)}>
-          {memberHasHistory(data, m.id) ? 'Nonaktifkan' : 'Hapus'}
-        </button>
+        <ActionIcon
+          label={memberHasHistory(data, m.id) ? 'Nonaktifkan' : 'Hapus'}
+          danger
+          onClick={() => remove(m)}
+        >
+          {memberHasHistory(data, m.id) ? <IconBan /> : <IconTrash />}
+        </ActionIcon>
       ) : (
-        <button className="text-muted hover:text-lime" onClick={() => reactivateMember(m.id)}>
-          Aktifkan
-        </button>
+        <ActionIcon label="Aktifkan" onClick={() => reactivateMember(m.id)}>
+          <IconCheck />
+        </ActionIcon>
       )}
     </div>
   );
@@ -425,7 +444,7 @@ export default function Members() {
                       <span>{m.fullName}</span>
                     </div>
                   </td>
-                  <td className={`${TD} text-muted`}>{m.memberCode}</td>
+                  <td className={`${TD} whitespace-nowrap text-muted`}>{m.memberCode}</td>
                   <td className={TD}>{m.phone}</td>
                   <td className={TD}>{pkg?.name ?? '-'}</td>
                   <td className={TD}>

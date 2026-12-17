@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.log
+.DS_Store
+
+.vite/
+
+chatbot/data/rekomendasi
+chatbot/rekomendasi_model.ipynb
+
+TODO-deploy-railway.md

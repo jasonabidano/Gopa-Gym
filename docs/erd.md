@@ -22,8 +22,11 @@ The recaps per day, month and year have no table of their own. They are calculat
 - `products.kind` is `visit` or `goods`.
 - `sales.total` and `sold_at` are set by the server. `sale_items.unit_price` keeps the price at the time of the sale.
 
+## Chatbot
+
+- `chat_logs` has one row per question the chatbot answered through `POST /chat`: the question, the answer, and the `intent` and `confidence` from the chatbot's model. `session_id` is the same for every message of one conversation. The table has no links to other tables.
+
 ## Not Built Yet
 
 - The rest of the cashier endpoints: the recaps. Sales can be recorded and voided, memberships can be voided, and `GET /transactions` lists one day.
 - `stock_movements`, in phase 2.
-- `chat_logs` (chatbot history) waits for the API contract with the Gen-AI side.

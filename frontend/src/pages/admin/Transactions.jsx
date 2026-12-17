@@ -1,41 +1,80 @@
-import { useState } from 'react';
-import { useStore } from '../../lib/store';
-import { isApiConfigured } from '../../lib/api';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, digitsOnly, downloadCsv, fmtDate, fmtRp, today, withThousands } from '../../lib/utils';
-import { Button, Card, Field, SaveButton, Select, TD, TH, inputCls, useSaveState } from '../../components/ui';
+import { useEffect, useState } from 'react';
+import { api, isApiConfigured } from '../../lib/api';
+import { MEMBERSHIP_TYPE_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL, digitsOnly, downloadCsv, fmtDate, fmtRp, today, withThousands } from '../../lib/utils';
+import { Button, Card, Field, Notice, SaveButton, Select, TD, TH, inputCls, useSaveState } from '../../components/ui';
 
-const EMPTY = { amount: '', method: 'cash', date: today(), note: '' };
+const EMPTY = { productId: '', quantity: '1', method: 'cash' };
 
-// Sesuai daftar harga gym, dipilih bukan diketik biar keterangannya seragam
-const INCOME_CATEGORIES = [
-  'Whey Protein (1 gelas)',
-  'Whey Protein + Pisang',
-  'Pisang',
-  'Creatine',
-  'BCAA',
-  'Flimty',
-  'Amino',
-  'Oxy Burn',
-  'Air Mineral 600 ml',
-  'Air Mineral 1.500 ml',
-];
+const toRow = (t) => {
+  if (t.type === 'membership') {
+    return {
+      id: t.id,
+      member: t.membership.member.fullName,
+      note: `${MEMBERSHIP_TYPE_LABEL[t.membership.type]} ${t.membership.package.name}`,
+      method: t.method,
+      amount: t.amount,
+    };
+  }
+  return {
+    id: t.id,
+    member: 'Umum',
+    note: t.items.map((item) => `${item.quantity}x ${item.name}`).join(', '),
+    method: t.method,
+    amount: t.amount,
+  };
+};
 
 export default function Transactions() {
-  const { data, addTransaction } = useStore();
+  const configured = isApiConfigured();
+  const [products, setProducts] = useState({ loading: configured, error: '', list: [] });
+  const [history, setHistory] = useState({ loading: configured, error: '', list: [] });
+  const [refresh, setRefresh] = useState(0);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [filterDate, setFilterDate] = useState(today());
   const save = useSaveState();
 
+  useEffect(() => {
+    if (!configured) return;
+    const controller = new AbortController();
+    api.products
+      .list({ activeOnly: true, signal: controller.signal })
+      .then((list) => setProducts({ loading: false, error: '', list }))
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        setProducts({ loading: false, error: err.message, list: [] });
+      });
+    return () => controller.abort();
+  }, [configured]);
+
+  useEffect(() => {
+    if (!configured) return;
+    setHistory({ loading: true, error: '', list: [] });
+    const controller = new AbortController();
+    api.transactions
+      .listByDate(filterDate, { signal: controller.signal })
+      .then((list) => setHistory({ loading: false, error: '', list }))
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        setHistory({ loading: false, error: err.message, list: [] });
+      });
+    return () => controller.abort();
+  }, [configured, filterDate, refresh]);
+
+  const product = products.list.find((p) => p.id === form.productId);
+  let nominal = '';
+  if (product) nominal = withThousands(product.price * Number(form.quantity || 0));
+
+  let productHint = 'Pilih produk';
+  if (products.loading) productHint = 'Memuat produk…';
+  else if (products.list.length === 0) productHint = 'Belum ada produk aktif';
+
   const validate = () => {
     const e = {};
-    if (!form.note.trim()) e.note = 'Keterangan wajib dipilih.';
-    if (form.amount === '') e.amount = 'Nominal wajib diisi.';
-    else if (!Number.isFinite(Number(form.amount)) || Number(form.amount) <= 0)
-      e.amount = 'Nominal harus lebih dari 0.';
-    else if (Number(form.amount) % 1000 !== 0) e.amount = 'Nominal harus kelipatan Rp1.000.';
-    if (!form.date) e.date = 'Tanggal wajib diisi.';
+    if (!form.productId) e.productId = 'Produk wajib dipilih.';
+    if (!Number(form.quantity)) e.quantity = 'Jumlah minimal 1.';
     return e;
   };
 
@@ -44,31 +83,43 @@ export default function Transactions() {
     const e = validate();
     setErrors(e);
     setSaved(false);
+    setSaveError('');
     if (Object.keys(e).length) return;
     save.begin();
-    addTransaction({
-      memberId: null,
-      amount: Number(form.amount),
+    const sale = {
+      items: [{ productId: form.productId, quantity: Number(form.quantity) }],
       method: form.method,
-      paidAt: form.date,
-      note: form.note.trim(),
-    });
-    setForm(EMPTY);
-    setSaved(true);
-    save.succeed();
+    };
+    api.sales
+      .create(sale)
+      .then(() => {
+        setForm(EMPTY);
+        setSaved(true);
+        save.succeed();
+        setRefresh(refresh + 1);
+      })
+      .catch((err) => {
+        save.abort();
+        setSaveError(err.message);
+      });
   };
 
-  const memberName = (id) => (id == null ? 'Umum' : data.members.find((m) => m.id === id)?.fullName ?? '-');
-  const rows = [...data.transactions]
-    .filter((t) => t.paidAt === filterDate)
-    .sort((a, b) => b.paidAt.localeCompare(a.paidAt));
+  // Yang dibatalin sama data lama dari buku gak dihitung, sama kayak di rekap
+  const rows = history.list.filter((t) => !t.voided && !t.isBackfill).map(toRow);
   const total = rows.reduce((s, x) => s + x.amount, 0);
+
+  let listMessage = '';
+  if (history.loading) listMessage = 'Memuat transaksi…';
+  else if (history.error) listMessage = history.error;
+  else if (rows.length === 0) listMessage = 'Belum ada transaksi di tanggal ini.';
 
   const exportTransactions = () => {
     const header = ['Tanggal', 'Anggota', 'Catatan', 'Metode', 'Nominal'];
-    const body = rows.map((t) => [t.paidAt, memberName(t.memberId), t.note || '', PAYMENT_METHOD_LABEL[t.method], t.amount]);
+    const body = rows.map((t) => [filterDate, t.member, t.note, PAYMENT_METHOD_LABEL[t.method], t.amount]);
     downloadCsv(`transaksi-${today()}.csv`, [header, ...body]);
   };
+
+  if (!configured) return <Notice>Pemasukan lain butuh koneksi backend (VITE_API_URL).</Notice>;
 
   return (
     <>
@@ -76,42 +127,39 @@ export default function Transactions() {
         <Card className="lg:col-span-2">
           <p className="micro">Pemasukan lain</p>
           <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
-            <Field label="Keterangan" error={errors.note}>
+            <Field label="Produk" error={errors.productId || products.error}>
               <Select
-                value={form.note}
-                onChange={(v) => setForm({ ...form, note: v })}
+                value={form.productId}
+                onChange={(v) => setForm({ ...form, productId: v })}
                 options={[
-                  { value: '', label: 'Pilih keterangan' },
-                  ...INCOME_CATEGORIES.map((c) => ({ value: c, label: c })),
+                  { value: '', label: productHint },
+                  ...products.list.map((p) => ({ value: p.id, label: `${p.name} · ${fmtRp(p.price)}` })),
                 ]}
               />
             </Field>
-            <Field label="Nominal (Rp)" error={errors.amount}>
-              <input
-                type="text"
-                inputMode="numeric"
-                placeholder="0"
-                className={inputCls}
-                value={withThousands(form.amount)}
-                onChange={(e) => setForm({ ...form, amount: digitsOnly(e.target.value) })}
-              />
-            </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Metode">
-                <Select
-                  value={form.method}
-                  onChange={(v) => setForm({ ...form, method: v })}
-                  options={PAYMENT_METHODS}
+              <Field label="Jumlah" error={errors.quantity}>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className={inputCls}
+                  value={form.quantity}
+                  onChange={(e) => setForm({ ...form, quantity: digitsOnly(e.target.value) })}
                 />
               </Field>
-              <Field label="Tanggal" error={errors.date}>
-                <input type="date" className={inputCls} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+              <Field label="Nominal (Rp)">
+                <input type="text" readOnly placeholder="0" className={inputCls} value={nominal} />
               </Field>
             </div>
-            {isApiConfigured() && (
-              <p className="text-xs text-muted">Pemasukan lain belum disimpan ke server, hanya tersimpan di browser ini.</p>
-            )}
+            <Field label="Metode">
+              <Select
+                value={form.method}
+                onChange={(v) => setForm({ ...form, method: v })}
+                options={PAYMENT_METHODS}
+              />
+            </Field>
             {saved && <p className="text-sm text-lime">Pemasukan berhasil dicatat.</p>}
+            {saveError && <p className="text-sm text-danger">{saveError}</p>}
             <SaveButton state={save.state} label="Simpan pemasukan" className="w-full" />
           </form>
         </Card>
@@ -143,13 +191,13 @@ export default function Transactions() {
           </div>
 
           <div className="mt-4 divide-y divide-border border-t border-border md:hidden">
-            {rows.length === 0 && <p className="px-6 py-6 text-sm text-muted">Belum ada transaksi di tanggal ini.</p>}
+            {listMessage && <p className="px-6 py-6 text-sm text-muted">{listMessage}</p>}
             {rows.map((t) => (
               <div key={t.id} className="flex items-start justify-between gap-3 px-6 py-4">
                 <div className="min-w-0">
-                  <p className="text-sm text-text">{memberName(t.memberId)}</p>
+                  <p className="text-sm text-text">{t.member}</p>
                   <p className="mt-1 whitespace-nowrap text-xs text-muted">
-                    {fmtDate(t.paidAt)} · {PAYMENT_METHOD_LABEL[t.method]}
+                    {fmtDate(filterDate)} · {PAYMENT_METHOD_LABEL[t.method]}
                   </p>
                   {t.note && <p className="mt-1 truncate text-xs text-muted">{t.note}</p>}
                 </div>
@@ -170,17 +218,17 @@ export default function Transactions() {
                 </tr>
               </thead>
               <tbody>
-                {rows.length === 0 && (
+                {listMessage && (
                   <tr>
                     <td className={`${TD} text-muted`} colSpan={5}>
-                      Belum ada transaksi di tanggal ini.
+                      {listMessage}
                     </td>
                   </tr>
                 )}
                 {rows.map((t) => (
                   <tr key={t.id} className="border-t border-border">
-                    <td className={TD}>{fmtDate(t.paidAt)}</td>
-                    <td className={TD}>{memberName(t.memberId)}</td>
+                    <td className={TD}>{fmtDate(filterDate)}</td>
+                    <td className={TD}>{t.member}</td>
                     <td className={`${TD} text-muted`}>{t.note || '-'}</td>
                     <td className={TD}>{PAYMENT_METHOD_LABEL[t.method]}</td>
                     <td className={`${TD} text-right font-semibold`}>{fmtRp(t.amount)}</td>
