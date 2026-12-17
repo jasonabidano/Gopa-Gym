@@ -1,0 +1,11 @@
+# torch CPU-only: Railway/Gopa Gym tanpa GPU. Wheel +cpu cuma ada di index
+# PyTorch, jadi pakai extra-index-url supaya pip tidak ambil versi CUDA (~2-3 GB).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0+cpu
+
+transformers>=4.45
+google-genai==3.3.0
+python-dotenv>=1.0
+huggingface-hub>=0.23
+fastapi>=0.115
+uvicorn[standard]>=0.30

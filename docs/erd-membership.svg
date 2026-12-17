@@ -1,0 +1,338 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="944" viewBox="0 0 1300 944" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1300" height="944" fill="#ffffff"/>
+<path d="M820 138.0 L920 138.0" fill="none" stroke="#475569" stroke-width="2"/>
+<text x="834" y="131.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
+<text x="906" y="131.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
+<path d="M480 114.0 L380 114.0" fill="none" stroke="#475569" stroke-width="2"/>
+<text x="466" y="107.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
+<text x="394" y="107.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">N</text>
+<path d="M480 114.0 L430 114.0 L430 568.0 L480 568.0" fill="none" stroke="#475569" stroke-width="2"/>
+<text x="466" y="561.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">N</text>
+<path d="M380 592.0 L480 592.0" fill="none" stroke="#475569" stroke-width="2"/>
+<text x="394" y="585.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
+<text x="466" y="585.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">N</text>
+<path d="M820 544.0 L920 544.0" fill="none" stroke="#475569" stroke-width="2"/>
+<text x="834" y="537.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
+<text x="906" y="537.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
+<rect x="920" y="94.0" width="340" height="224" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="921" y="126.0" width="338" height="24" fill="#fff7d6"/>
+<text x="930" y="142.0" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="976" y="142.0" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
+<text x="1106" y="142.0" font-size="11.5" fill="#64748b">uuid</text>
+<rect x="921" y="150.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="150.0" x2="1259" y2="150.0" stroke="#e2e8f0"/>
+<text x="930" y="166.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="166.0" font-size="12.5" fill="#0f172a">name</text>
+<text x="1106" y="166.0" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="921" y="174.0" width="338" height="24" fill="#fefefe"/>
+<line x1="921" y1="174.0" x2="1259" y2="174.0" stroke="#e2e8f0"/>
+<text x="930" y="190.0" font-size="11" font-weight="700" fill="#b45309">UK</text>
+<text x="976" y="190.0" font-size="12.5" fill="#0f172a">email</text>
+<text x="1106" y="190.0" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="921" y="198.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="198.0" x2="1259" y2="198.0" stroke="#e2e8f0"/>
+<text x="930" y="214.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="214.0" font-size="12.5" fill="#0f172a">password_hash</text>
+<text x="1106" y="214.0" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="921" y="222.0" width="338" height="24" fill="#fefefe"/>
+<line x1="921" y1="222.0" x2="1259" y2="222.0" stroke="#e2e8f0"/>
+<text x="930" y="238.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="238.0" font-size="12.5" fill="#0f172a">role</text>
+<text x="1106" y="238.0" font-size="11.5" fill="#64748b">enum</text>
+<rect x="921" y="246.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="246.0" x2="1259" y2="246.0" stroke="#e2e8f0"/>
+<text x="930" y="262.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="262.0" font-size="12.5" fill="#0f172a">is_active</text>
+<text x="1106" y="262.0" font-size="11.5" fill="#64748b">boolean</text>
+<rect x="921" y="270.0" width="338" height="24" fill="#fefefe"/>
+<line x1="921" y1="270.0" x2="1259" y2="270.0" stroke="#e2e8f0"/>
+<text x="930" y="286.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="286.0" font-size="12.5" fill="#0f172a">created_at</text>
+<text x="1106" y="286.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="921" y="294.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="294.0" x2="1259" y2="294.0" stroke="#e2e8f0"/>
+<text x="930" y="310.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="310.0" font-size="12.5" fill="#0f172a">updated_at</text>
+<text x="1106" y="310.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<path d="M920 126.0 V100.0 Q920 94.0 926 94.0 H1254 Q1260 94.0 1260 100.0 V126.0 Z" fill="#1f4e79"/>
+<text x="932" y="115.0" font-size="14" font-weight="700" fill="#fffffe">users</text>
+<rect x="920" y="94.0" width="340" height="224" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="480" y="70" width="340" height="368" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="481" y="102" width="338" height="24" fill="#fff7d6"/>
+<text x="490" y="118" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="536" y="118" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
+<text x="666" y="118" font-size="11.5" fill="#64748b">uuid</text>
+<rect x="481" y="126" width="338" height="24" fill="#eaf3fc"/>
+<line x1="481" y1="126" x2="819" y2="126" stroke="#e2e8f0"/>
+<text x="490" y="142" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="536" y="142" font-size="12.5" fill="#0f172a">user_id</text>
+<text x="666" y="142" font-size="11.5" fill="#64748b">uuid</text>
+<text x="716" y="142" font-size="11.5" fill="#2563eb">→ users</text>
+<rect x="481" y="150" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="150" x2="819" y2="150" stroke="#e2e8f0"/>
+<text x="490" y="166" font-size="11" font-weight="700" fill="#b45309">UK</text>
+<text x="536" y="166" font-size="12.5" fill="#0f172a">member_code</text>
+<text x="666" y="166" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="481" y="174" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="174" x2="819" y2="174" stroke="#e2e8f0"/>
+<text x="490" y="190" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="190" font-size="12.5" fill="#0f172a">qr_token</text>
+<text x="666" y="190" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="481" y="198" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="198" x2="819" y2="198" stroke="#e2e8f0"/>
+<text x="490" y="214" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="214" font-size="12.5" fill="#0f172a">full_name</text>
+<text x="666" y="214" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="481" y="222" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="222" x2="819" y2="222" stroke="#e2e8f0"/>
+<text x="490" y="238" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="238" font-size="12.5" fill="#0f172a">phone</text>
+<text x="666" y="238" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="481" y="246" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="246" x2="819" y2="246" stroke="#e2e8f0"/>
+<text x="490" y="262" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="262" font-size="12.5" fill="#0f172a">gender</text>
+<text x="666" y="262" font-size="11.5" fill="#64748b">enum</text>
+<rect x="481" y="270" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="270" x2="819" y2="270" stroke="#e2e8f0"/>
+<text x="490" y="286" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="286" font-size="12.5" fill="#0f172a">birth_date</text>
+<text x="666" y="286" font-size="11.5" fill="#64748b">date</text>
+<rect x="481" y="294" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="294" x2="819" y2="294" stroke="#e2e8f0"/>
+<text x="490" y="310" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="310" font-size="12.5" fill="#0f172a">address</text>
+<text x="666" y="310" font-size="11.5" fill="#64748b">text</text>
+<rect x="481" y="318" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="318" x2="819" y2="318" stroke="#e2e8f0"/>
+<text x="490" y="334" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="334" font-size="12.5" fill="#0f172a">photo_url</text>
+<text x="666" y="334" font-size="11.5" fill="#64748b">text</text>
+<rect x="481" y="342" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="342" x2="819" y2="342" stroke="#e2e8f0"/>
+<text x="490" y="358" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="358" font-size="12.5" fill="#0f172a">joined_at</text>
+<text x="666" y="358" font-size="11.5" fill="#64748b">date</text>
+<rect x="481" y="366" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="366" x2="819" y2="366" stroke="#e2e8f0"/>
+<text x="490" y="382" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="382" font-size="12.5" fill="#0f172a">created_at</text>
+<text x="666" y="382" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="481" y="390" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="390" x2="819" y2="390" stroke="#e2e8f0"/>
+<text x="490" y="406" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="406" font-size="12.5" fill="#0f172a">updated_at</text>
+<text x="666" y="406" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="481" y="414" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="414" x2="819" y2="414" stroke="#e2e8f0"/>
+<text x="490" y="430" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="430" font-size="12.5" fill="#0f172a">deleted_at</text>
+<text x="666" y="430" font-size="11.5" fill="#64748b">timestamptz</text>
+<path d="M480 102 V76 Q480 70 486 70 H814 Q820 70 820 76 V102 Z" fill="#1f4e79"/>
+<text x="492" y="91" font-size="14" font-weight="700" fill="#fffffe">members</text>
+<rect x="480" y="70" width="340" height="368" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="40" y="46.0" width="340" height="176" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="41" y="78.0" width="338" height="24" fill="#fff7d6"/>
+<text x="50" y="94.0" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="96" y="94.0" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
+<text x="226" y="94.0" font-size="11.5" fill="#64748b">uuid</text>
+<rect x="41" y="102.0" width="338" height="24" fill="#eaf3fc"/>
+<line x1="41" y1="102.0" x2="379" y2="102.0" stroke="#e2e8f0"/>
+<text x="50" y="118.0" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="96" y="118.0" font-size="12.5" fill="#0f172a">member_id</text>
+<text x="226" y="118.0" font-size="11.5" fill="#64748b">uuid</text>
+<text x="276" y="118.0" font-size="11.5" fill="#2563eb">→ members</text>
+<rect x="41" y="126.0" width="338" height="24" fill="#fefefe"/>
+<line x1="41" y1="126.0" x2="379" y2="126.0" stroke="#e2e8f0"/>
+<text x="50" y="142.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="142.0" font-size="12.5" fill="#0f172a">checkin_date</text>
+<text x="226" y="142.0" font-size="11.5" fill="#64748b">date</text>
+<rect x="41" y="150.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="41" y1="150.0" x2="379" y2="150.0" stroke="#e2e8f0"/>
+<text x="50" y="166.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="166.0" font-size="12.5" fill="#0f172a">checked_in_at</text>
+<text x="226" y="166.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="41" y="174.0" width="338" height="24" fill="#fefefe"/>
+<line x1="41" y1="174.0" x2="379" y2="174.0" stroke="#e2e8f0"/>
+<text x="50" y="190.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="190.0" font-size="12.5" fill="#0f172a">method</text>
+<text x="226" y="190.0" font-size="11.5" fill="#64748b">enum</text>
+<rect x="41" y="198.0" width="338" height="24" fill="#eaf3fc"/>
+<line x1="41" y1="198.0" x2="379" y2="198.0" stroke="#e2e8f0"/>
+<text x="50" y="214.0" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="96" y="214.0" font-size="12.5" fill="#0f172a">checked_in_by</text>
+<text x="226" y="214.0" font-size="11.5" fill="#64748b">uuid</text>
+<text x="276" y="214.0" font-size="11.5" fill="#2563eb">→ users</text>
+<path d="M40 78.0 V52.0 Q40 46.0 46 46.0 H374 Q380 46.0 380 52.0 V78.0 Z" fill="#1f4e79"/>
+<text x="52" y="67.0" font-size="14" font-weight="700" fill="#fffffe">checkins</text>
+<rect x="40" y="46.0" width="340" height="176" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="480" y="500" width="340" height="320" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="481" y="532" width="338" height="24" fill="#fff7d6"/>
+<text x="490" y="548" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="536" y="548" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
+<text x="666" y="548" font-size="11.5" fill="#64748b">uuid</text>
+<rect x="481" y="556" width="338" height="24" fill="#eaf3fc"/>
+<line x1="481" y1="556" x2="819" y2="556" stroke="#e2e8f0"/>
+<text x="490" y="572" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="536" y="572" font-size="12.5" fill="#0f172a">member_id</text>
+<text x="666" y="572" font-size="11.5" fill="#64748b">uuid</text>
+<text x="716" y="572" font-size="11.5" fill="#2563eb">→ members</text>
+<rect x="481" y="580" width="338" height="24" fill="#eaf3fc"/>
+<line x1="481" y1="580" x2="819" y2="580" stroke="#e2e8f0"/>
+<text x="490" y="596" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="536" y="596" font-size="12.5" fill="#0f172a">package_id</text>
+<text x="666" y="596" font-size="11.5" fill="#64748b">uuid</text>
+<text x="716" y="596" font-size="11.5" fill="#2563eb">→ packages</text>
+<rect x="481" y="604" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="604" x2="819" y2="604" stroke="#e2e8f0"/>
+<text x="490" y="620" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="620" font-size="12.5" fill="#0f172a">type</text>
+<text x="666" y="620" font-size="11.5" fill="#64748b">enum</text>
+<rect x="481" y="628" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="628" x2="819" y2="628" stroke="#e2e8f0"/>
+<text x="490" y="644" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="644" font-size="12.5" fill="#0f172a">start_date</text>
+<text x="666" y="644" font-size="11.5" fill="#64748b">date</text>
+<rect x="481" y="652" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="652" x2="819" y2="652" stroke="#e2e8f0"/>
+<text x="490" y="668" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="668" font-size="12.5" fill="#0f172a">end_date</text>
+<text x="666" y="668" font-size="11.5" fill="#64748b">date</text>
+<rect x="481" y="676" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="676" x2="819" y2="676" stroke="#e2e8f0"/>
+<text x="490" y="692" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="692" font-size="12.5" fill="#0f172a">price</text>
+<text x="666" y="692" font-size="11.5" fill="#64748b">int</text>
+<rect x="481" y="700" width="338" height="24" fill="#eaf3fc"/>
+<line x1="481" y1="700" x2="819" y2="700" stroke="#e2e8f0"/>
+<text x="490" y="716" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="536" y="716" font-size="12.5" fill="#0f172a">created_by</text>
+<text x="666" y="716" font-size="11.5" fill="#64748b">uuid</text>
+<text x="716" y="716" font-size="11.5" fill="#2563eb">→ users</text>
+<rect x="481" y="724" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="724" x2="819" y2="724" stroke="#e2e8f0"/>
+<text x="490" y="740" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="740" font-size="12.5" fill="#0f172a">created_at</text>
+<text x="666" y="740" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="481" y="748" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="748" x2="819" y2="748" stroke="#e2e8f0"/>
+<text x="490" y="764" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="764" font-size="12.5" fill="#0f172a">voided_at</text>
+<text x="666" y="764" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="481" y="772" width="338" height="24" fill="#eaf3fc"/>
+<line x1="481" y1="772" x2="819" y2="772" stroke="#e2e8f0"/>
+<text x="490" y="788" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="536" y="788" font-size="12.5" fill="#0f172a">voided_by</text>
+<text x="666" y="788" font-size="11.5" fill="#64748b">uuid</text>
+<text x="716" y="788" font-size="11.5" fill="#2563eb">→ users</text>
+<rect x="481" y="796" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="796" x2="819" y2="796" stroke="#e2e8f0"/>
+<text x="490" y="812" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="812" font-size="12.5" fill="#0f172a">void_reason</text>
+<text x="666" y="812" font-size="11.5" fill="#64748b">text</text>
+<path d="M480 532 V506 Q480 500 486 500 H814 Q820 500 820 506 V532 Z" fill="#1f4e79"/>
+<text x="492" y="521" font-size="14" font-weight="700" fill="#fffffe">memberships</text>
+<rect x="480" y="500" width="340" height="320" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="40" y="548.0" width="340" height="224" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="41" y="580.0" width="338" height="24" fill="#fff7d6"/>
+<text x="50" y="596.0" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="96" y="596.0" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
+<text x="226" y="596.0" font-size="11.5" fill="#64748b">uuid</text>
+<rect x="41" y="604.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="41" y1="604.0" x2="379" y2="604.0" stroke="#e2e8f0"/>
+<text x="50" y="620.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="620.0" font-size="12.5" fill="#0f172a">name</text>
+<text x="226" y="620.0" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="41" y="628.0" width="338" height="24" fill="#fefefe"/>
+<line x1="41" y1="628.0" x2="379" y2="628.0" stroke="#e2e8f0"/>
+<text x="50" y="644.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="644.0" font-size="12.5" fill="#0f172a">duration_days</text>
+<text x="226" y="644.0" font-size="11.5" fill="#64748b">int</text>
+<rect x="41" y="652.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="41" y1="652.0" x2="379" y2="652.0" stroke="#e2e8f0"/>
+<text x="50" y="668.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="668.0" font-size="12.5" fill="#0f172a">price</text>
+<text x="226" y="668.0" font-size="11.5" fill="#64748b">int</text>
+<rect x="41" y="676.0" width="338" height="24" fill="#fefefe"/>
+<line x1="41" y1="676.0" x2="379" y2="676.0" stroke="#e2e8f0"/>
+<text x="50" y="692.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="692.0" font-size="12.5" fill="#0f172a">description</text>
+<text x="226" y="692.0" font-size="11.5" fill="#64748b">text</text>
+<rect x="41" y="700.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="41" y1="700.0" x2="379" y2="700.0" stroke="#e2e8f0"/>
+<text x="50" y="716.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="716.0" font-size="12.5" fill="#0f172a">is_active</text>
+<text x="226" y="716.0" font-size="11.5" fill="#64748b">boolean</text>
+<rect x="41" y="724.0" width="338" height="24" fill="#fefefe"/>
+<line x1="41" y1="724.0" x2="379" y2="724.0" stroke="#e2e8f0"/>
+<text x="50" y="740.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="740.0" font-size="12.5" fill="#0f172a">created_at</text>
+<text x="226" y="740.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="41" y="748.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="41" y1="748.0" x2="379" y2="748.0" stroke="#e2e8f0"/>
+<text x="50" y="764.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="764.0" font-size="12.5" fill="#0f172a">updated_at</text>
+<text x="226" y="764.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<path d="M40 580.0 V554.0 Q40 548.0 46 548.0 H374 Q380 548.0 380 554.0 V580.0 Z" fill="#1f4e79"/>
+<text x="52" y="569.0" font-size="14" font-weight="700" fill="#fffffe">packages</text>
+<rect x="40" y="548.0" width="340" height="224" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="920" y="476.0" width="340" height="224" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="921" y="508.0" width="338" height="24" fill="#fff7d6"/>
+<text x="930" y="524.0" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="976" y="524.0" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
+<text x="1106" y="524.0" font-size="11.5" fill="#64748b">uuid</text>
+<rect x="921" y="532.0" width="338" height="24" fill="#eaf3fc"/>
+<line x1="921" y1="532.0" x2="1259" y2="532.0" stroke="#e2e8f0"/>
+<text x="930" y="548.0" font-size="11" font-weight="700" fill="#b45309">FK, UK</text>
+<text x="976" y="548.0" font-size="12.5" fill="#0f172a">membership_id</text>
+<text x="1106" y="548.0" font-size="11.5" fill="#64748b">uuid</text>
+<text x="1156" y="548.0" font-size="11.5" fill="#2563eb">→ memberships</text>
+<rect x="921" y="556.0" width="338" height="24" fill="#fefefe"/>
+<line x1="921" y1="556.0" x2="1259" y2="556.0" stroke="#e2e8f0"/>
+<text x="930" y="572.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="572.0" font-size="12.5" fill="#0f172a">amount</text>
+<text x="1106" y="572.0" font-size="11.5" fill="#64748b">int</text>
+<rect x="921" y="580.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="580.0" x2="1259" y2="580.0" stroke="#e2e8f0"/>
+<text x="930" y="596.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="596.0" font-size="12.5" fill="#0f172a">method</text>
+<text x="1106" y="596.0" font-size="11.5" fill="#64748b">enum</text>
+<rect x="921" y="604.0" width="338" height="24" fill="#fefefe"/>
+<line x1="921" y1="604.0" x2="1259" y2="604.0" stroke="#e2e8f0"/>
+<text x="930" y="620.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="620.0" font-size="12.5" fill="#0f172a">paid_at</text>
+<text x="1106" y="620.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="921" y="628.0" width="338" height="24" fill="#eaf3fc"/>
+<line x1="921" y1="628.0" x2="1259" y2="628.0" stroke="#e2e8f0"/>
+<text x="930" y="644.0" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="976" y="644.0" font-size="12.5" fill="#0f172a">received_by</text>
+<text x="1106" y="644.0" font-size="11.5" fill="#64748b">uuid</text>
+<text x="1156" y="644.0" font-size="11.5" fill="#2563eb">→ users</text>
+<rect x="921" y="652.0" width="338" height="24" fill="#fefefe"/>
+<line x1="921" y1="652.0" x2="1259" y2="652.0" stroke="#e2e8f0"/>
+<text x="930" y="668.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="668.0" font-size="12.5" fill="#0f172a">note</text>
+<text x="1106" y="668.0" font-size="11.5" fill="#64748b">text</text>
+<rect x="921" y="676.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="676.0" x2="1259" y2="676.0" stroke="#e2e8f0"/>
+<text x="930" y="692.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="692.0" font-size="12.5" fill="#0f172a">is_backfill</text>
+<text x="1106" y="692.0" font-size="11.5" fill="#64748b">boolean</text>
+<path d="M920 508.0 V482.0 Q920 476.0 926 476.0 H1254 Q1260 476.0 1260 482.0 V508.0 Z" fill="#1f4e79"/>
+<text x="932" y="497.0" font-size="14" font-weight="700" fill="#fffffe">payments</text>
+<rect x="920" y="476.0" width="340" height="224" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="40" y="850" width="1220" height="64" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="56" y="876" font-size="12" font-weight="700" fill="#b45309">PK</text>
+<text x="80" y="876" font-size="12" fill="#334155">primary key</text>
+<text x="174.6" y="876" font-size="12" font-weight="700" fill="#b45309">FK</text>
+<text x="198.6" y="876" font-size="12" fill="#334155">foreign key</text>
+<text x="293.2" y="876" font-size="12" font-weight="700" fill="#b45309">UK</text>
+<text x="317.2" y="876" font-size="12" fill="#334155">unique</text>
+<text x="378.79999999999995" y="876" font-size="12" font-weight="700" fill="#2563eb">→ users</text>
+<text x="442.79999999999995" y="876" font-size="12" fill="#334155">points to users.id</text>
+<text x="583.5999999999999" y="876" font-size="12" font-weight="700" fill="#0f172a">1 — N</text>
+<text x="631.5999999999999" y="876" font-size="12" fill="#334155">one to many</text>
+<text x="726.1999999999999" y="876" font-size="12" font-style="italic" fill="#94a3b9">gray italic</text>
+<text x="802.1999999999999" y="876" font-size="12" fill="#334155">planned, not built yet</text>
+<text x="56" y="898" font-size="12" fill="#334155">created_by, received_by, checked_in_by and voided_by hold the staff account that recorded the row. They have no line to keep the picture readable.</text>
+</svg>

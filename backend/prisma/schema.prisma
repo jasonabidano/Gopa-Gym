@@ -1,0 +1,257 @@
+// Desainnya di docs/erd.dbml. Jangan pakai migrate dev, database-nya dipakai bareng (langkahnya di README)
+
+// Pakai versi JS biar gak perlu build TypeScript
+generator client {
+  provider = "prisma-client-js"
+}
+
+// URL-nya di prisma.config.js
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  member
+
+  @@map("user_role")
+}
+
+enum Gender {
+  male
+  female
+
+  @@map("gender_type")
+}
+
+enum MembershipType {
+  activation
+  renewal
+
+  @@map("membership_type")
+}
+
+enum PaymentMethod {
+  cash
+  transfer
+  qris
+
+  @@map("payment_method")
+}
+
+enum CheckinMethod {
+  qr
+  manual
+
+  @@map("checkin_method")
+}
+
+enum ProductKind {
+  // Tamu harian, gak ada stok
+  visit
+  // Suplemen dan air
+  goods
+
+  @@map("product_kind")
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         UserRole
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member             Member?
+  createdMemberships Membership[] @relation("MembershipCreator")
+  voidedMemberships  Membership[] @relation("MembershipVoider")
+  receivedPayments   Payment[]
+  processedCheckins  Checkin[]
+  recordedSales      Sale[]       @relation("SaleRecorder")
+  voidedSales        Sale[]       @relation("SaleVoider")
+
+  @@map("users")
+}
+
+model Member {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // Null kalau belum punya akun
+  userId     String?   @unique @map("user_id") @db.Uuid
+  // mis. GPA-0001
+  memberCode String    @unique @map("member_code") @db.VarChar(20)
+  // Isi QR jadi KODE|TOKEN, token diganti tiap check-in biar screenshot QR lama gak kepake
+  // Default-nya ditulis persis kayak yang disimpan Postgres, biar migrate diff gak nganggep berubah
+  qrToken    String    @default(dbgenerated("upper(substr(md5((random())::text), 1, 8))")) @map("qr_token") @db.VarChar(8)
+  fullName   String    @map("full_name") @db.VarChar(100)
+  phone      String    @db.VarChar(20)
+  gender     Gender?
+  birthDate  DateTime? @map("birth_date") @db.Date
+  // Wajib sesuai SOP Gopa Gym, tanggal lahir tetap opsional
+  address    String
+  photoUrl   String?   @map("photo_url")
+  // Bisa lebih lama dari createdAt, buat member lama dari buku catatan
+  joinedAt   DateTime  @map("joined_at") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  // Soft delete biar riwayatnya gak ilang
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  user        User?        @relation(fields: [userId], references: [id])
+  memberships Membership[]
+  checkins    Checkin[]
+
+  @@index([fullName])
+  @@index([phone])
+  @@map("members")
+}
+
+model Package {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String   @db.VarChar(100)
+  durationDays Int      @map("duration_days")
+  // Rupiah
+  price        Int
+  description  String?
+  // Jangan dihapus, nonaktifin aja. Masih dipakai riwayat
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships Membership[]
+
+  @@map("packages")
+}
+
+// 1 baris = 1 periode. Status gak disimpen, dihitung dari tanggal
+model Membership {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId   String         @map("member_id") @db.Uuid
+  packageId  String         @map("package_id") @db.Uuid
+  type       MembershipType
+  startDate  DateTime       @map("start_date") @db.Date
+  // Hari terakhir masih aktif
+  endDate    DateTime       @map("end_date") @db.Date
+  // Harga waktu transaksi, biar gak ikut berubah kalau paket naik harga
+  price      Int
+  createdBy  String         @map("created_by") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  // Diisi kalau dibatalin. Periode yang batal gak dihitung di status
+  voidedAt   DateTime?      @map("voided_at") @db.Timestamptz(6)
+  voidedBy   String?        @map("voided_by") @db.Uuid
+  voidReason String?        @map("void_reason")
+
+  member  Member   @relation(fields: [memberId], references: [id])
+  package Package  @relation(fields: [packageId], references: [id])
+  creator User     @relation("MembershipCreator", fields: [createdBy], references: [id])
+  voider  User?    @relation("MembershipVoider", fields: [voidedBy], references: [id])
+  payment Payment?
+
+  @@index([memberId, endDate])
+  @@map("memberships")
+}
+
+model Payment {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membershipId String        @unique @map("membership_id") @db.Uuid
+  amount       Int
+  method       PaymentMethod
+  paidAt       DateTime      @default(now()) @map("paid_at") @db.Timestamptz(6)
+  receivedBy   String        @map("received_by") @db.Uuid
+  note         String?
+  // Data lama dari buku, gak dihitung di rekap
+  isBackfill   Boolean       @default(false) @map("is_backfill")
+
+  membership Membership @relation(fields: [membershipId], references: [id])
+  receiver   User       @relation(fields: [receivedBy], references: [id])
+
+  @@index([paidAt])
+  @@map("payments")
+}
+
+// Cuma check-in yang sukses
+model Checkin {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId    String        @map("member_id") @db.Uuid
+  // Tanggal WITA. Unik bareng memberId, jadi maks sekali sehari
+  checkinDate DateTime      @map("checkin_date") @db.Date
+  checkedInAt DateTime      @default(now()) @map("checked_in_at") @db.Timestamptz(6)
+  method      CheckinMethod @default(qr)
+  checkedInBy String        @map("checked_in_by") @db.Uuid
+
+  member    Member @relation(fields: [memberId], references: [id])
+  processor User   @relation(fields: [checkedInBy], references: [id])
+
+  @@unique([memberId, checkinDate], map: "uq_checkins_member_day")
+  @@index([checkedInAt])
+  @@map("checkins")
+}
+
+// Kasir: tamu harian, suplemen, air. Desainnya di docs/shift-recap-design.md
+model Product {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String      @db.VarChar(100)
+  kind      ProductKind
+  // orang, biji, tablet, sachet, botol. Null kalau belum tau
+  unit      String?     @db.VarChar(20)
+  // Rupiah
+  price     Int
+  // Jangan dihapus, nonaktifin aja. Masih dipakai riwayat penjualan
+  isActive  Boolean     @default(true) @map("is_active")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  saleItems SaleItem[]
+
+  @@map("products")
+}
+
+// 1 baris = 1 kali bayar di kasir
+model Sale {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // Dihitung server dari items
+  total      Int
+  method     PaymentMethod
+  soldAt     DateTime      @default(now()) @map("sold_at") @db.Timestamptz(6)
+  recordedBy String        @map("recorded_by") @db.Uuid
+  note       String?
+  // Gak ada edit atau hapus, salah input dibatalin
+  voidedAt   DateTime?     @map("voided_at") @db.Timestamptz(6)
+  voidedBy   String?       @map("voided_by") @db.Uuid
+  voidReason String?       @map("void_reason")
+
+  recorder User       @relation("SaleRecorder", fields: [recordedBy], references: [id])
+  voider   User?      @relation("SaleVoider", fields: [voidedBy], references: [id])
+  items    SaleItem[]
+
+  @@index([soldAt])
+  @@map("sales")
+}
+
+model SaleItem {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  saleId    String @map("sale_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  quantity  Int
+  // Harga waktu transaksi, biar rekap lama gak berubah
+  unitPrice Int    @map("unit_price")
+  subtotal  Int
+
+  sale    Sale    @relation(fields: [saleId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  // 1 produk cuma sekali per penjualan
+  @@unique([saleId, productId])
+  @@map("sale_items")
+}
+
+// Hasil analisis tim DS buat dashboard, cuma satu baris (id 1) yang ditimpa terus
+model DashboardAnalytics {
+  id        Int       @id @default(1)
+  updatedAt DateTime? @default(now()) @map("updated_at") @db.Timestamptz(6)
+  payload   Json
+
+  @@map("dashboard_analytics")
+}

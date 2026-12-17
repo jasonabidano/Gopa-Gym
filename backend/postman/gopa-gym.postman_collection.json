@@ -1,0 +1,472 @@
+{
+  "info": {
+    "name": "Gopa Gym API",
+    "description": "Request untuk mengetes backend Gopa Gym. Jalankan server dulu dengan npm run dev, lalu isi variabel adminPassword dengan password admin dari .env sebelum login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "apiHost", "value": "http://localhost:3000" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "accessToken", "value": "" },
+    { "key": "packageId", "value": "" },
+    { "key": "memberId", "value": "" },
+    { "key": "membershipId", "value": "" },
+    { "key": "checkinId", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "saleId", "value": "" }
+  ],
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Cek server hidup",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/health", "host": ["{{apiHost}}"], "path": ["api", "v1", "health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login admin (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.collectionVariables.set('accessToken', pm.response.json().data.accessToken)"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"{{adminPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/auth/login", "host": ["{{apiHost}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Login password salah (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401))", "pm.test('Pesan login gagal', () => pm.expect(pm.response.json().message).to.eql('Email atau password salah'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"password-salah\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/auth/login", "host": ["{{apiHost}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Daftar member tanpa login (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401))", "pm.test('Pesan wajib login', () => pm.expect(pm.response.json().message).to.eql('Silakan login terlebih dahulu'))"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members", "host": ["{{apiHost}}"], "path": ["api", "v1", "members"] }
+          }
+        },
+        {
+          "name": "Daftar paket tanpa login (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/packages", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Packages",
+      "item": [
+        {
+          "name": "Daftar paket",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/packages", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages"] }
+          }
+        },
+        {
+          "name": "Tambah paket (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201))", "pm.collectionVariables.set('packageId', pm.response.json().data.package.id)"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Paket\",\n  \"durationDays\": 30,\n  \"price\": 100000\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/packages", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages"] }
+          }
+        },
+        {
+          "name": "Tambah paket harga minus (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Harga minimal 1'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Paket\",\n  \"durationDays\": 30,\n  \"price\": -5\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/packages", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages"] }
+          }
+        },
+        {
+          "name": "Detail paket",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/packages/{{packageId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages", "{{packageId}}"] }
+          }
+        },
+        {
+          "name": "Edit paket",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Paket\",\n  \"durationDays\": 30,\n  \"price\": 150000\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/packages/{{packageId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages", "{{packageId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Members",
+      "item": [
+        {
+          "name": "Daftar member",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members", "host": ["{{apiHost}}"], "path": ["api", "v1", "members"] }
+          }
+        },
+        {
+          "name": "Tambah member (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201))", "pm.collectionVariables.set('memberId', pm.response.json().data.member.id)"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member\",\n  \"phone\": \"081299999999\",\n  \"address\": \"Alamat Tes\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members", "host": ["{{apiHost}}"], "path": ["api", "v1", "members"] }
+          }
+        },
+        {
+          "name": "Tambah member nomor HP salah (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Nomor telepon tidak valid'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member\",\n  \"phone\": \"abc\",\n  \"address\": \"Alamat Tes\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members", "host": ["{{apiHost}}"], "path": ["api", "v1", "members"] }
+          }
+        },
+        {
+          "name": "Detail member",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}"] }
+          }
+        },
+        {
+          "name": "Edit member",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member\",\n  \"phone\": \"081299999999\",\n  \"address\": \"Alamat Tes Baru\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Memberships",
+      "item": [
+        {
+          "name": "Aktivasi membership (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201))", "pm.collectionVariables.set('membershipId', pm.response.json().data.membership.id)"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"packageId\": \"{{packageId}}\",\n  \"payment\": {\n    \"method\": \"cash\"\n  }\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/memberships", "host": ["{{apiHost}}"], "path": ["api", "v1", "memberships"] }
+          }
+        },
+        {
+          "name": "Aktivasi membership tanggal mulai di masa depan (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Tanggal mulai tidak boleh setelah hari ini'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"packageId\": \"{{packageId}}\",\n  \"startDate\": \"2099-01-01\",\n  \"payment\": {\n    \"method\": \"cash\"\n  }\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/memberships", "host": ["{{apiHost}}"], "path": ["api", "v1", "memberships"] }
+          }
+        },
+        {
+          "name": "Riwayat membership member",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/memberships", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "memberships"] }
+          }
+        },
+        {
+          "name": "Status membership member",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/membership-status", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "membership-status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check-ins",
+      "item": [
+        {
+          "name": "Cek member sebelum check-in",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/checkins/lookup", "host": ["{{apiHost}}"], "path": ["api", "v1", "checkins", "lookup"] }
+          }
+        },
+        {
+          "name": "Cek member pakai QR tanpa token (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('QR tidak valid'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"qrValue\": \"GPA-0001\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/checkins/lookup", "host": ["{{apiHost}}"], "path": ["api", "v1", "checkins", "lookup"] }
+          }
+        },
+        {
+          "name": "Check-in manual (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201))", "pm.collectionVariables.set('checkinId', pm.response.json().data.checkin.id)"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/checkins", "host": ["{{apiHost}}"], "path": ["api", "v1", "checkins"] }
+          }
+        },
+        {
+          "name": "Check-in dua kali sehari (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Member sudah check-in hari ini'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/checkins", "host": ["{{apiHost}}"], "path": ["api", "v1", "checkins"] }
+          }
+        },
+        {
+          "name": "Daftar check-in hari ini",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/checkins", "host": ["{{apiHost}}"], "path": ["api", "v1", "checkins"] }
+          }
+        },
+        {
+          "name": "Riwayat check-in member",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/checkins", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "checkins"] }
+          }
+        },
+        {
+          "name": "Hapus check-in",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{apiHost}}/api/v1/checkins/{{checkinId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "checkins", "{{checkinId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "Daftar produk",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/products", "host": ["{{apiHost}}"], "path": ["api", "v1", "products"] }
+          }
+        },
+        {
+          "name": "Tambah produk (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201))", "pm.collectionVariables.set('productId', pm.response.json().data.product.id)"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Produk\",\n  \"kind\": \"goods\",\n  \"unit\": \"botol\",\n  \"price\": 10000\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/products", "host": ["{{apiHost}}"], "path": ["api", "v1", "products"] }
+          }
+        },
+        {
+          "name": "Tambah produk jenis salah (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Jenis produk harus salah satu dari [visit, goods]'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Produk\",\n  \"kind\": \"makanan\",\n  \"unit\": \"botol\",\n  \"price\": 10000\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/products", "host": ["{{apiHost}}"], "path": ["api", "v1", "products"] }
+          }
+        },
+        {
+          "name": "Detail produk",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/products/{{productId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "products", "{{productId}}"] }
+          }
+        },
+        {
+          "name": "Edit produk",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Produk\",\n  \"kind\": \"goods\",\n  \"unit\": \"botol\",\n  \"price\": 12000\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/products/{{productId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "products", "{{productId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sales",
+      "item": [
+        {
+          "name": "Catat penjualan (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201))", "pm.collectionVariables.set('saleId', pm.response.json().data.sale.id)"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"method\": \"cash\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/sales", "host": ["{{apiHost}}"], "path": ["api", "v1", "sales"] }
+          }
+        },
+        {
+          "name": "Catat penjualan tanpa produk (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Daftar produk minimal 1 item'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [],\n  \"method\": \"cash\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/sales", "host": ["{{apiHost}}"], "path": ["api", "v1", "sales"] }
+          }
+        },
+        {
+          "name": "Batalkan penjualan",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Data tes Postman\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/sales/{{saleId}}/void", "host": ["{{apiHost}}"], "path": ["api", "v1", "sales", "{{saleId}}", "void"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "Transaksi hari ini",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/transactions", "host": ["{{apiHost}}"], "path": ["api", "v1", "transactions"] }
+          }
+        },
+        {
+          "name": "Transaksi tanggal salah format (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Tanggal harus berformat YYYY-MM-DD'))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/transactions?date=15-12-2026", "host": ["{{apiHost}}"], "path": ["api", "v1", "transactions"], "query": [{ "key": "date", "value": "15-12-2026" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Rekap harian",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/reports/daily", "host": ["{{apiHost}}"], "path": ["api", "v1", "reports", "daily"] }
+          }
+        },
+        {
+          "name": "Rekap bulanan",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/reports/monthly", "host": ["{{apiHost}}"], "path": ["api", "v1", "reports", "monthly"] }
+          }
+        },
+        {
+          "name": "Rekap tahunan",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/reports/yearly", "host": ["{{apiHost}}"], "path": ["api", "v1", "reports", "yearly"] }
+          }
+        },
+        {
+          "name": "Rekap bulanan format salah (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Bulan harus berformat YYYY-MM'))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/reports/monthly?month=12-2026", "host": ["{{apiHost}}"], "path": ["api", "v1", "reports", "monthly"], "query": [{ "key": "month", "value": "12-2026" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bersihkan data tes",
+      "item": [
+        {
+          "name": "Batalkan membership tes",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Data tes Postman\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/memberships/{{membershipId}}/void", "host": ["{{apiHost}}"], "path": ["api", "v1", "memberships", "{{membershipId}}", "void"] }
+          }
+        },
+        {
+          "name": "Nonaktifkan member tes",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}"] }
+          }
+        },
+        {
+          "name": "Nonaktifkan paket tes",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{apiHost}}/api/v1/packages/{{packageId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages", "{{packageId}}"] }
+          }
+        },
+        {
+          "name": "Nonaktifkan produk tes",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{apiHost}}/api/v1/products/{{productId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "products", "{{productId}}"] }
+          }
+        }
+      ]
+    }
+  ]
+}

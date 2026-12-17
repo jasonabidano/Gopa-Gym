@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="678" viewBox="0 0 1300 678" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1300" height="678" fill="#ffffff"/>
+<path d="M380 128.0 L480 128.0" fill="none" stroke="#475569" stroke-width="2"/>
+<text x="394" y="121.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
+<text x="466" y="121.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">N</text>
+<path d="M920 152.0 L820 152.0" fill="none" stroke="#475569" stroke-width="2"/>
+<text x="906" y="145.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
+<text x="834" y="145.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">N</text>
+<path d="M920 152.0 L870 152.0 L870 398.0 L820 398.0" fill="none" stroke="#475569" stroke-width="2"/>
+<text x="834" y="391.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">N</text>
+<rect x="40" y="84.0" width="340" height="248" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="41" y="116.0" width="338" height="24" fill="#fff7d6"/>
+<text x="50" y="132.0" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="96" y="132.0" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
+<text x="226" y="132.0" font-size="11.5" fill="#64748b">uuid</text>
+<rect x="41" y="140.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="41" y1="140.0" x2="379" y2="140.0" stroke="#e2e8f0"/>
+<text x="50" y="156.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="156.0" font-size="12.5" fill="#0f172a">total</text>
+<text x="226" y="156.0" font-size="11.5" fill="#64748b">int</text>
+<rect x="41" y="164.0" width="338" height="24" fill="#fefefe"/>
+<line x1="41" y1="164.0" x2="379" y2="164.0" stroke="#e2e8f0"/>
+<text x="50" y="180.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="180.0" font-size="12.5" fill="#0f172a">method</text>
+<text x="226" y="180.0" font-size="11.5" fill="#64748b">enum</text>
+<rect x="41" y="188.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="41" y1="188.0" x2="379" y2="188.0" stroke="#e2e8f0"/>
+<text x="50" y="204.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="204.0" font-size="12.5" fill="#0f172a">sold_at</text>
+<text x="226" y="204.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="41" y="212.0" width="338" height="24" fill="#eaf3fc"/>
+<line x1="41" y1="212.0" x2="379" y2="212.0" stroke="#e2e8f0"/>
+<text x="50" y="228.0" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="96" y="228.0" font-size="12.5" fill="#0f172a">recorded_by</text>
+<text x="226" y="228.0" font-size="11.5" fill="#64748b">uuid</text>
+<text x="276" y="228.0" font-size="11.5" fill="#2563eb">→ users</text>
+<rect x="41" y="236.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="41" y1="236.0" x2="379" y2="236.0" stroke="#e2e8f0"/>
+<text x="50" y="252.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="252.0" font-size="12.5" fill="#0f172a">note</text>
+<text x="226" y="252.0" font-size="11.5" fill="#64748b">text</text>
+<rect x="41" y="260.0" width="338" height="24" fill="#fefefe"/>
+<line x1="41" y1="260.0" x2="379" y2="260.0" stroke="#e2e8f0"/>
+<text x="50" y="276.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="276.0" font-size="12.5" fill="#0f172a">voided_at</text>
+<text x="226" y="276.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="41" y="284.0" width="338" height="24" fill="#eaf3fc"/>
+<line x1="41" y1="284.0" x2="379" y2="284.0" stroke="#e2e8f0"/>
+<text x="50" y="300.0" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="96" y="300.0" font-size="12.5" fill="#0f172a">voided_by</text>
+<text x="226" y="300.0" font-size="11.5" fill="#64748b">uuid</text>
+<text x="276" y="300.0" font-size="11.5" fill="#2563eb">→ users</text>
+<rect x="41" y="308.0" width="338" height="24" fill="#fefefe"/>
+<line x1="41" y1="308.0" x2="379" y2="308.0" stroke="#e2e8f0"/>
+<text x="50" y="324.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="96" y="324.0" font-size="12.5" fill="#0f172a">void_reason</text>
+<text x="226" y="324.0" font-size="11.5" fill="#64748b">text</text>
+<path d="M40 116.0 V90.0 Q40 84.0 46 84.0 H374 Q380 84.0 380 90.0 V116.0 Z" fill="#1f4e79"/>
+<text x="52" y="105.0" font-size="14" font-weight="700" fill="#fffffe">sales</text>
+<rect x="40" y="84.0" width="340" height="248" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="480" y="60" width="340" height="176" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="481" y="92" width="338" height="24" fill="#fff7d6"/>
+<text x="490" y="108" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="536" y="108" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
+<text x="666" y="108" font-size="11.5" fill="#64748b">uuid</text>
+<rect x="481" y="116" width="338" height="24" fill="#eaf3fc"/>
+<line x1="481" y1="116" x2="819" y2="116" stroke="#e2e8f0"/>
+<text x="490" y="132" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="536" y="132" font-size="12.5" fill="#0f172a">sale_id</text>
+<text x="666" y="132" font-size="11.5" fill="#64748b">uuid</text>
+<text x="716" y="132" font-size="11.5" fill="#2563eb">→ sales</text>
+<rect x="481" y="140" width="338" height="24" fill="#eaf3fc"/>
+<line x1="481" y1="140" x2="819" y2="140" stroke="#e2e8f0"/>
+<text x="490" y="156" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="536" y="156" font-size="12.5" fill="#0f172a">product_id</text>
+<text x="666" y="156" font-size="11.5" fill="#64748b">uuid</text>
+<text x="716" y="156" font-size="11.5" fill="#2563eb">→ products</text>
+<rect x="481" y="164" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="164" x2="819" y2="164" stroke="#e2e8f0"/>
+<text x="490" y="180" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="180" font-size="12.5" fill="#0f172a">quantity</text>
+<text x="666" y="180" font-size="11.5" fill="#64748b">int</text>
+<rect x="481" y="188" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="188" x2="819" y2="188" stroke="#e2e8f0"/>
+<text x="490" y="204" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="204" font-size="12.5" fill="#0f172a">unit_price</text>
+<text x="666" y="204" font-size="11.5" fill="#64748b">int</text>
+<rect x="481" y="212" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="212" x2="819" y2="212" stroke="#e2e8f0"/>
+<text x="490" y="228" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="228" font-size="12.5" fill="#0f172a">subtotal</text>
+<text x="666" y="228" font-size="11.5" fill="#64748b">int</text>
+<path d="M480 92 V66 Q480 60 486 60 H814 Q820 60 820 66 V92 Z" fill="#1f4e79"/>
+<text x="492" y="81" font-size="14" font-weight="700" fill="#fffffe">sale_items</text>
+<rect x="480" y="60" width="340" height="176" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="920" y="108.0" width="340" height="224" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="921" y="140.0" width="338" height="24" fill="#fff7d6"/>
+<text x="930" y="156.0" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="976" y="156.0" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
+<text x="1106" y="156.0" font-size="11.5" fill="#64748b">uuid</text>
+<rect x="921" y="164.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="164.0" x2="1259" y2="164.0" stroke="#e2e8f0"/>
+<text x="930" y="180.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="180.0" font-size="12.5" fill="#0f172a">name</text>
+<text x="1106" y="180.0" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="921" y="188.0" width="338" height="24" fill="#fefefe"/>
+<line x1="921" y1="188.0" x2="1259" y2="188.0" stroke="#e2e8f0"/>
+<text x="930" y="204.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="204.0" font-size="12.5" fill="#0f172a">kind</text>
+<text x="1106" y="204.0" font-size="11.5" fill="#64748b">enum</text>
+<rect x="921" y="212.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="212.0" x2="1259" y2="212.0" stroke="#e2e8f0"/>
+<text x="930" y="228.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="228.0" font-size="12.5" fill="#0f172a">unit</text>
+<text x="1106" y="228.0" font-size="11.5" fill="#64748b">varchar</text>
+<rect x="921" y="236.0" width="338" height="24" fill="#fefefe"/>
+<line x1="921" y1="236.0" x2="1259" y2="236.0" stroke="#e2e8f0"/>
+<text x="930" y="252.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="252.0" font-size="12.5" fill="#0f172a">price</text>
+<text x="1106" y="252.0" font-size="11.5" fill="#64748b">int</text>
+<rect x="921" y="260.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="260.0" x2="1259" y2="260.0" stroke="#e2e8f0"/>
+<text x="930" y="276.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="276.0" font-size="12.5" fill="#0f172a">is_active</text>
+<text x="1106" y="276.0" font-size="11.5" fill="#64748b">boolean</text>
+<rect x="921" y="284.0" width="338" height="24" fill="#fefefe"/>
+<line x1="921" y1="284.0" x2="1259" y2="284.0" stroke="#e2e8f0"/>
+<text x="930" y="300.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="300.0" font-size="12.5" fill="#0f172a">created_at</text>
+<text x="1106" y="300.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<rect x="921" y="308.0" width="338" height="24" fill="#f8fafc"/>
+<line x1="921" y1="308.0" x2="1259" y2="308.0" stroke="#e2e8f0"/>
+<text x="930" y="324.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="324.0" font-size="12.5" fill="#0f172a">updated_at</text>
+<text x="1106" y="324.0" font-size="11.5" fill="#64748b">timestamptz</text>
+<path d="M920 140.0 V114.0 Q920 108.0 926 108.0 H1254 Q1260 108.0 1260 114.0 V140.0 Z" fill="#1f4e79"/>
+<text x="932" y="129.0" font-size="14" font-weight="700" fill="#fffffe">products</text>
+<rect x="920" y="108.0" width="340" height="224" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="480" y="330" width="340" height="224" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="481" y="362" width="338" height="24" fill="#fff7d6"/>
+<text x="490" y="378" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="536" y="378" font-size="12.5" fill="#94a3b9" font-style="italic" font-weight="700">id</text>
+<text x="666" y="378" font-size="11.5" fill="#64748b" font-style="italic">uuid</text>
+<rect x="481" y="386" width="338" height="24" fill="#eaf3fc"/>
+<line x1="481" y1="386" x2="819" y2="386" stroke="#e2e8f0"/>
+<text x="490" y="402" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="536" y="402" font-size="12.5" fill="#94a3b9" font-style="italic">product_id</text>
+<text x="666" y="402" font-size="11.5" fill="#64748b" font-style="italic">uuid</text>
+<text x="716" y="402" font-size="11.5" fill="#2563eb" font-style="italic">→ products</text>
+<rect x="481" y="410" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="410" x2="819" y2="410" stroke="#e2e8f0"/>
+<text x="490" y="426" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="426" font-size="12.5" fill="#94a3b9" font-style="italic">type</text>
+<text x="666" y="426" font-size="11.5" fill="#64748b" font-style="italic">enum</text>
+<rect x="481" y="434" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="434" x2="819" y2="434" stroke="#e2e8f0"/>
+<text x="490" y="450" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="450" font-size="12.5" fill="#94a3b9" font-style="italic">quantity</text>
+<text x="666" y="450" font-size="11.5" fill="#64748b" font-style="italic">int</text>
+<rect x="481" y="458" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="458" x2="819" y2="458" stroke="#e2e8f0"/>
+<text x="490" y="474" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="474" font-size="12.5" fill="#94a3b9" font-style="italic">expected_quantity</text>
+<text x="666" y="474" font-size="11.5" fill="#64748b" font-style="italic">int</text>
+<rect x="481" y="482" width="338" height="24" fill="#eaf3fc"/>
+<line x1="481" y1="482" x2="819" y2="482" stroke="#e2e8f0"/>
+<text x="490" y="498" font-size="11" font-weight="700" fill="#b45309">FK</text>
+<text x="536" y="498" font-size="12.5" fill="#94a3b9" font-style="italic">created_by</text>
+<text x="666" y="498" font-size="11.5" fill="#64748b" font-style="italic">uuid</text>
+<text x="716" y="498" font-size="11.5" fill="#2563eb" font-style="italic">→ users</text>
+<rect x="481" y="506" width="338" height="24" fill="#fefefe"/>
+<line x1="481" y1="506" x2="819" y2="506" stroke="#e2e8f0"/>
+<text x="490" y="522" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="522" font-size="12.5" fill="#94a3b9" font-style="italic">created_at</text>
+<text x="666" y="522" font-size="11.5" fill="#64748b" font-style="italic">timestamptz</text>
+<rect x="481" y="530" width="338" height="24" fill="#f8fafc"/>
+<line x1="481" y1="530" x2="819" y2="530" stroke="#e2e8f0"/>
+<text x="490" y="546" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="536" y="546" font-size="12.5" fill="#94a3b9" font-style="italic">note</text>
+<text x="666" y="546" font-size="11.5" fill="#64748b" font-style="italic">text</text>
+<path d="M480 362 V336 Q480 330 486 330 H814 Q820 330 820 336 V362 Z" fill="#1f4e79"/>
+<text x="492" y="351" font-size="14" font-weight="700" fill="#fffffe">stock_movements (phase 2)</text>
+<rect x="480" y="330" width="340" height="224" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="40" y="584" width="1220" height="64" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="56" y="610" font-size="12" font-weight="700" fill="#b45309">PK</text>
+<text x="80" y="610" font-size="12" fill="#334155">primary key</text>
+<text x="174.6" y="610" font-size="12" font-weight="700" fill="#b45309">FK</text>
+<text x="198.6" y="610" font-size="12" fill="#334155">foreign key</text>
+<text x="293.2" y="610" font-size="12" font-weight="700" fill="#b45309">UK</text>
+<text x="317.2" y="610" font-size="12" fill="#334155">unique</text>
+<text x="378.79999999999995" y="610" font-size="12" font-weight="700" fill="#2563eb">→ users</text>
+<text x="442.79999999999995" y="610" font-size="12" fill="#334155">points to users.id</text>
+<text x="583.5999999999999" y="610" font-size="12" font-weight="700" fill="#0f172a">1 — N</text>
+<text x="631.5999999999999" y="610" font-size="12" fill="#334155">one to many</text>
+<text x="726.1999999999999" y="610" font-size="12" font-style="italic" fill="#94a3b9">gray italic</text>
+<text x="802.1999999999999" y="610" font-size="12" fill="#334155">planned, not built yet</text>
+<text x="56" y="632" font-size="12" fill="#334155">stock_movements is phase 2 and not built yet. recorded_by, voided_by and created_by hold the staff account that recorded the row.</text>
+</svg>

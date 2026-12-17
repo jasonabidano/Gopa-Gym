@@ -1,0 +1,241 @@
+// ERD Gopa Gym - v0.5 (9 Des 2026), rekap harian, bulanan, dan tahunan dari transaksi
+// Tempel seluruh isi file ini ke https://dbdiagram.io untuk melihat diagramnya.
+
+Project gopa_gym {
+  database_type: 'PostgreSQL'
+  Note: 'Skema database aplikasi membership Gopa Gym (Capstone Asah 2026, tim A26-CS154).'
+}
+
+Enum user_role {
+  admin
+  member
+}
+
+Enum gender_type {
+  male
+  female
+}
+
+Enum membership_type {
+  activation
+  renewal
+}
+
+Enum payment_method {
+  cash
+  transfer
+  qris
+}
+
+Enum checkin_method {
+  qr
+  manual
+}
+
+Enum product_kind {
+  visit [note: 'Tamu harian, gak punya stok']
+  goods [note: 'Suplemen dan air, punya stok']
+}
+
+Enum stock_movement_type {
+  in [note: 'Stok datang']
+  count [note: 'Hasil hitung barang di rak']
+}
+
+Table users {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name varchar(100) [not null]
+  email varchar(255) [not null, unique]
+  password_hash varchar(255) [not null]
+  role user_role [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Akun login Admin dan Member. Satu akun per staf, jangan dipakai bareng, karena rekap nyatet siapa yang input. PJ: Putu Eka (autentikasi dan hak akses).'
+}
+
+Table members {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [unique, ref: - users.id, note: 'Null jika member belum punya akun login']
+  member_code varchar(20) [not null, unique, note: 'Kode mudah dibaca, mis. GPA-0001, untuk pencarian manual']
+  qr_token varchar(8) [not null, note: 'Isi QR jadi member_code|qr_token, diganti tiap check-in']
+  full_name varchar(100) [not null]
+  phone varchar(20) [not null]
+  gender gender_type [note: 'Untuk analisis demografi DS']
+  birth_date date [note: 'Untuk analisis demografi DS']
+  address text [not null, note: 'Wajib sesuai SOP Gopa Gym, birth_date tetap opsional']
+  photo_url text [note: 'Path file di Supabase Storage']
+  joined_at date [not null, note: 'Tanggal pertama kali jadi member, bisa sebelum aplikasi ada']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz [note: 'Soft delete: riwayat tetap utuh untuk analisis DS']
+
+  indexes {
+    full_name
+    phone
+  }
+
+  Note: 'Data anggota. PJ: Gung Bram (CRUD, QR, pencarian), Putu Eka (upload foto).'
+}
+
+Table packages {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name varchar(100) [not null]
+  duration_days int [not null, note: 'Harus lebih dari 0']
+  price int [not null, note: 'Rupiah, harus lebih dari 0']
+  description text
+  is_active boolean [not null, default: true, note: 'false = paket tidak dijual lagi (soft delete)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Paket membership. PJ: Bintang.'
+}
+
+Table memberships {
+  id uuid [pk, default: `gen_random_uuid()`]
+  member_id uuid [not null, ref: > members.id]
+  package_id uuid [not null, ref: > packages.id]
+  type membership_type [not null]
+  start_date date [not null]
+  end_date date [not null, note: 'start_date + duration_days - 1']
+  price int [not null, note: 'Salinan harga paket saat transaksi']
+  created_by uuid [not null, ref: > users.id]
+  created_at timestamptz [not null, default: `now()`]
+  voided_at timestamptz [note: 'Diisi kalau periode dibatalkan']
+  voided_by uuid [ref: > users.id]
+  void_reason text
+
+  indexes {
+    (member_id, end_date)
+  }
+
+  Note: 'Satu baris = satu periode aktif (aktivasi atau perpanjangan). Status TIDAK disimpan, tetapi dihitung dari start_date dan end_date terhadap tanggal hari ini (WITA). Periode yang dibatalkan (voided_at terisi) tidak dihitung, dan cuma periode terakhir yang bisa dibatalkan. Riwayat membership = semua baris milik satu member. PJ: Bintang.'
+}
+
+Table payments {
+  id uuid [pk, default: `gen_random_uuid()`]
+  membership_id uuid [not null, unique, ref: - memberships.id]
+  amount int [not null, note: 'Nominal yang benar-benar dibayar, harus lebih dari 0']
+  method payment_method [not null]
+  paid_at timestamptz [not null, default: `now()`, note: 'RENCANA: data lama dari buku pakai tanggal mulai']
+  received_by uuid [not null, ref: > users.id]
+  note text
+  is_backfill boolean [not null, default: false, note: 'true untuk data lama dari buku, gak masuk rekap']
+
+  indexes {
+    paid_at
+  }
+
+  Note: 'Transaksi pembayaran. Dibuat bersamaan dengan baris memberships dalam satu database transaction. Ikut batal kalau membership-nya dibatalkan. PJ: Putu Eka.'
+}
+
+Table checkins {
+  id uuid [pk, default: `gen_random_uuid()`]
+  member_id uuid [not null, ref: > members.id]
+  checkin_date date [not null, note: 'Tanggal WITA, dipakai untuk mencegah check-in ganda']
+  checked_in_at timestamptz [not null, default: `now()`]
+  method checkin_method [not null, default: 'qr']
+  checked_in_by uuid [not null, ref: > users.id]
+
+  indexes {
+    (member_id, checkin_date) [unique, name: 'uq_checkins_member_day']
+    checked_in_at
+  }
+
+  Note: 'Hanya check-in yang berhasil. PJ: Putu Eka (check-in), Gung Bram (riwayat kehadiran), Bintang (validasi status sebelum disimpan).'
+}
+
+Table chat_logs {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [ref: > users.id, note: 'Null jika pengguna tidak login']
+  session_id varchar(64) [not null]
+  message text [not null]
+  reply text [not null]
+  intent varchar(50)
+  confidence real
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: 'Riwayat chatbot (side quest). BELUM DIBUAT, kolom final nunggu kontrak API dengan Juana.'
+}
+
+Table dashboard_analytics {
+  id int [pk, default: 1]
+  updated_at timestamptz [default: `now()`]
+  payload jsonb [not null]
+
+  Note: 'Hasil analisis tim DS buat dashboard. Isinya satu baris aja (id 1), payload-nya ditimpa tiap diperbarui. PJ: Dwira, Jason.'
+}
+
+// Kasir dan rekap otomatis, desainnya di shift-recap-design.md (v0.5)
+// Rekap harian, bulanan, dan tahunan gak punya tabel sendiri, dihitung dari payments dan sales plus siapa yang nyatet
+
+Table products {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name varchar(100) [not null, note: 'mis. Tamu harian, Amino, Air mineral']
+  kind product_kind [not null]
+  unit varchar(20) [note: 'orang, biji, tablet, sachet, botol. Null kalau belum tau']
+  price int [not null, note: 'Rupiah']
+  is_active boolean [not null, default: true, note: 'false = gak dijual lagi, jangan dihapus']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Barang di kasir, termasuk tamu harian. PJ: Bintang.'
+}
+
+Table sales {
+  id uuid [pk, default: `gen_random_uuid()`]
+  total int [not null, note: 'Dihitung server dari sale_items']
+  method payment_method [not null]
+  sold_at timestamptz [not null, default: `now()`, note: 'Diisi server, bukan dari form']
+  recorded_by uuid [not null, ref: > users.id, note: 'Dari token login']
+  note text
+  voided_at timestamptz [note: 'Null kalau gak dibatalkan']
+  voided_by uuid [ref: > users.id]
+  void_reason text
+
+  indexes {
+    sold_at
+  }
+
+  Note: 'Tabelnya udah ada, endpoint-nya belum. Satu baris = satu pembayaran di kasir (tamu harian, air, suplemen). PJ: Bintang.'
+}
+
+Table sale_items {
+  id uuid [pk, default: `gen_random_uuid()`]
+  sale_id uuid [not null, ref: > sales.id]
+  product_id uuid [not null, ref: > products.id]
+  quantity int [not null, note: 'Minimal 1']
+  unit_price int [not null, note: 'Salinan harga produk saat transaksi']
+  subtotal int [not null]
+
+  indexes {
+    (sale_id, product_id) [unique]
+  }
+
+  Note: 'Tabelnya udah ada, endpoint-nya belum. Satu produk cuma sekali per penjualan.'
+}
+
+Table stock_movements {
+  id uuid [pk, default: `gen_random_uuid()`]
+  product_id uuid [not null, ref: > products.id]
+  type stock_movement_type [not null]
+  quantity int [not null, note: 'in: jumlah datang. count: hasil hitung di rak']
+  expected_quantity int [note: 'Khusus count: stok menurut sistem pas dihitung']
+  created_by uuid [not null, ref: > users.id]
+  created_at timestamptz [not null, default: `now()`]
+  note text
+
+  indexes {
+    (product_id, created_at)
+  }
+
+  Note: 'RENCANA tahap 2, belum dibuat. Stok sekarang = count terakhir + in sesudahnya - terjual sesudahnya. PJ: Bintang.'
+}
+
+TableGroup kasir_group {
+  products
+  sales
+  sale_items
+  stock_movements
+}
