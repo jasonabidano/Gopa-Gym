@@ -1,0 +1,672 @@
+{
+  "schema_version": "gopa-gym-bi-ml-v1.3-supabase-ready",
+  "source": "Local CSV",
+  "updated_at": "2026-12-17T16:35:20.000Z",
+  "data_fingerprint_sha256": "785d82910c83a326a9f98b3e96a02def2cb0b3cae5f928cae51aeb418aff2d5b",
+  "business_intelligence": {
+    "reference_date_wita": "2026-12-15",
+    "kpi_summary": {
+      "total_revenue_all_time": 273097000,
+      "backfill_membership_revenue_all_time": 200000,
+      "revenue_last_30_days": 22403000,
+      "revenue_prev_30_days": 16831000,
+      "growth_30d_pct": 33.11,
+      "daily_revenue_mean": 485074.6,
+      "daily_revenue_std": 313330.58,
+      "active_members_count": 91,
+      "expiring_in_7_days_count": 20,
+      "total_members_registered": 240,
+      "total_new_members_all_time": 498,
+      "total_renewals_all_time": 576,
+      "total_backfill_entries_included": 2,
+      "active_goods_catalog_count": 6,
+      "renewal_rate_pct": 53.63,
+      "revenue_composition": {
+        "membership": 107200000,
+        "daily_visit": 43170000,
+        "products_supplements": 122727000
+      },
+      "payment_methods": {
+        "cash": 130013000,
+        "transfer": 52111000,
+        "qris": 90973000
+      }
+    },
+    "monthly_trend": [
+      {
+        "month": "2025-06",
+        "total_revenue": 9781000,
+        "membership_revenue": 4800000,
+        "backfill_membership_revenue": 200000,
+        "visit_revenue": 1180000,
+        "product_revenue": 3801000,
+        "new_members": 45,
+        "renewals": 5,
+        "backfill_members": 2,
+        "daily_visitors": 118,
+        "product_units": 427,
+        "days_recorded": 30
+      },
+      {
+        "month": "2025-07",
+        "total_revenue": 11283000,
+        "membership_revenue": 3200000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 2060000,
+        "product_revenue": 6023000,
+        "new_members": 11,
+        "renewals": 21,
+        "backfill_members": 0,
+        "daily_visitors": 206,
+        "product_units": 663,
+        "days_recorded": 31
+      },
+      {
+        "month": "2025-08",
+        "total_revenue": 13115000,
+        "membership_revenue": 3900000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 2070000,
+        "product_revenue": 7145000,
+        "new_members": 20,
+        "renewals": 19,
+        "backfill_members": 0,
+        "daily_visitors": 207,
+        "product_units": 764,
+        "days_recorded": 31
+      },
+      {
+        "month": "2025-09",
+        "total_revenue": 8138000,
+        "membership_revenue": 3300000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 1340000,
+        "product_revenue": 3498000,
+        "new_members": 17,
+        "renewals": 16,
+        "backfill_members": 0,
+        "daily_visitors": 134,
+        "product_units": 398,
+        "days_recorded": 30
+      },
+      {
+        "month": "2025-10",
+        "total_revenue": 10530000,
+        "membership_revenue": 4400000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 1410000,
+        "product_revenue": 4720000,
+        "new_members": 31,
+        "renewals": 13,
+        "backfill_members": 0,
+        "daily_visitors": 141,
+        "product_units": 544,
+        "days_recorded": 31
+      },
+      {
+        "month": "2025-11",
+        "total_revenue": 14278000,
+        "membership_revenue": 5900000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 2340000,
+        "product_revenue": 6038000,
+        "new_members": 27,
+        "renewals": 32,
+        "backfill_members": 0,
+        "daily_visitors": 234,
+        "product_units": 648,
+        "days_recorded": 30
+      },
+      {
+        "month": "2025-12",
+        "total_revenue": 19417000,
+        "membership_revenue": 6000000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 3370000,
+        "product_revenue": 10047000,
+        "new_members": 17,
+        "renewals": 43,
+        "backfill_members": 0,
+        "daily_visitors": 337,
+        "product_units": 1110,
+        "days_recorded": 31
+      },
+      {
+        "month": "2026-01",
+        "total_revenue": 9398000,
+        "membership_revenue": 3800000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 1490000,
+        "product_revenue": 4108000,
+        "new_members": 19,
+        "renewals": 19,
+        "backfill_members": 0,
+        "daily_visitors": 149,
+        "product_units": 443,
+        "days_recorded": 31
+      },
+      {
+        "month": "2026-02",
+        "total_revenue": 11798000,
+        "membership_revenue": 4100000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 2060000,
+        "product_revenue": 5638000,
+        "new_members": 22,
+        "renewals": 19,
+        "backfill_members": 0,
+        "daily_visitors": 206,
+        "product_units": 623,
+        "days_recorded": 28
+      },
+      {
+        "month": "2026-03",
+        "total_revenue": 16306000,
+        "membership_revenue": 5700000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 2820000,
+        "product_revenue": 7786000,
+        "new_members": 31,
+        "renewals": 26,
+        "backfill_members": 0,
+        "daily_visitors": 282,
+        "product_units": 909,
+        "days_recorded": 31
+      },
+      {
+        "month": "2026-04",
+        "total_revenue": 9691000,
+        "membership_revenue": 4000000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 1610000,
+        "product_revenue": 4081000,
+        "new_members": 23,
+        "renewals": 17,
+        "backfill_members": 0,
+        "daily_visitors": 161,
+        "product_units": 443,
+        "days_recorded": 30
+      },
+      {
+        "month": "2026-05",
+        "total_revenue": 15332000,
+        "membership_revenue": 6700000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 2310000,
+        "product_revenue": 6322000,
+        "new_members": 37,
+        "renewals": 30,
+        "backfill_members": 0,
+        "daily_visitors": 231,
+        "product_units": 702,
+        "days_recorded": 31
+      },
+      {
+        "month": "2026-06",
+        "total_revenue": 19154000,
+        "membership_revenue": 7700000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 3140000,
+        "product_revenue": 8314000,
+        "new_members": 33,
+        "renewals": 44,
+        "backfill_members": 0,
+        "daily_visitors": 314,
+        "product_units": 971,
+        "days_recorded": 30
+      },
+      {
+        "month": "2026-07",
+        "total_revenue": 12471000,
+        "membership_revenue": 6500000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 1540000,
+        "product_revenue": 4431000,
+        "new_members": 25,
+        "renewals": 40,
+        "backfill_members": 0,
+        "daily_visitors": 154,
+        "product_units": 510,
+        "days_recorded": 31
+      },
+      {
+        "month": "2026-08",
+        "total_revenue": 21961000,
+        "membership_revenue": 7400000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 3540000,
+        "product_revenue": 11021000,
+        "new_members": 31,
+        "renewals": 43,
+        "backfill_members": 0,
+        "daily_visitors": 354,
+        "product_units": 1223,
+        "days_recorded": 31
+      },
+      {
+        "month": "2026-09",
+        "total_revenue": 22997000,
+        "membership_revenue": 9600000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 3590000,
+        "product_revenue": 9807000,
+        "new_members": 39,
+        "renewals": 57,
+        "backfill_members": 0,
+        "daily_visitors": 359,
+        "product_units": 1124,
+        "days_recorded": 30
+      },
+      {
+        "month": "2026-10",
+        "total_revenue": 16164000,
+        "membership_revenue": 7800000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 2380000,
+        "product_revenue": 5984000,
+        "new_members": 22,
+        "renewals": 56,
+        "backfill_members": 0,
+        "daily_visitors": 238,
+        "product_units": 689,
+        "days_recorded": 31
+      },
+      {
+        "month": "2026-11",
+        "total_revenue": 20067000,
+        "membership_revenue": 8000000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 2960000,
+        "product_revenue": 9107000,
+        "new_members": 29,
+        "renewals": 51,
+        "backfill_members": 0,
+        "daily_visitors": 296,
+        "product_units": 997,
+        "days_recorded": 30
+      },
+      {
+        "month": "2026-12",
+        "total_revenue": 11216000,
+        "membership_revenue": 4400000,
+        "backfill_membership_revenue": 0,
+        "visit_revenue": 1960000,
+        "product_revenue": 4856000,
+        "new_members": 19,
+        "renewals": 25,
+        "backfill_members": 0,
+        "daily_visitors": 196,
+        "product_units": 541,
+        "days_recorded": 15
+      }
+    ],
+    "top_products_restock": [
+      {
+        "id": "2f38d301-297b-4ddc-967d-5fe5535459c3",
+        "name": "Amino",
+        "unit": "biji",
+        "price": 6000,
+        "is_active": true,
+        "total_qty": 4489,
+        "total_revenue": 26934000,
+        "qty_last_30d": 350,
+        "rev_last_30d": 2100000,
+        "avg_daily_qty_30d": 11.67,
+        "recommended_weekly_restock": 103,
+        "restock_priority": "PRIORITAS TINGGI (Cepat Habis)"
+      },
+      {
+        "id": "7b619fc4-f017-47f6-913d-573329910e46",
+        "name": "Susu Protein",
+        "unit": "sachet",
+        "price": 10000,
+        "is_active": true,
+        "total_qty": 3600,
+        "total_revenue": 36000000,
+        "qty_last_30d": 305,
+        "rev_last_30d": 3050000,
+        "avg_daily_qty_30d": 10.17,
+        "recommended_weekly_restock": 89,
+        "restock_priority": "PRIORITAS TINGGI (Cepat Habis)"
+      },
+      {
+        "id": "f64befc1-f060-4115-b072-759ceec43e1c",
+        "name": "Air Mineral",
+        "unit": "botol",
+        "price": 5000,
+        "is_active": true,
+        "total_qty": 2612,
+        "total_revenue": 13060000,
+        "qty_last_30d": 221,
+        "rev_last_30d": 1105000,
+        "avg_daily_qty_30d": 7.37,
+        "recommended_weekly_restock": 65,
+        "restock_priority": "SEDANG (Pantau Mingguan)"
+      },
+      {
+        "id": "082ed6c6-d1a1-42ce-8ea6-b56c59f2c721",
+        "name": "Creatine",
+        "unit": "sachet",
+        "price": 15000,
+        "is_active": true,
+        "total_qty": 1467,
+        "total_revenue": 22005000,
+        "qty_last_30d": 117,
+        "rev_last_30d": 1755000,
+        "avg_daily_qty_30d": 3.9,
+        "recommended_weekly_restock": 35,
+        "restock_priority": "AMAN (Slow Moving)"
+      },
+      {
+        "id": "822173f2-5369-4af7-a5d5-3226d118bf46",
+        "name": "Oxy Burn",
+        "unit": "tablet",
+        "price": 8000,
+        "is_active": true,
+        "total_qty": 841,
+        "total_revenue": 6728000,
+        "qty_last_30d": 71,
+        "rev_last_30d": 568000,
+        "avg_daily_qty_30d": 2.37,
+        "recommended_weekly_restock": 21,
+        "restock_priority": "AMAN (Slow Moving)"
+      },
+      {
+        "id": "3bccb9ec-8afd-492d-ae78-1e5acb2b4232",
+        "name": "Flimty",
+        "unit": "sachet",
+        "price": 25000,
+        "is_active": true,
+        "total_qty": 720,
+        "total_revenue": 18000000,
+        "qty_last_30d": 67,
+        "rev_last_30d": 1675000,
+        "avg_daily_qty_30d": 2.23,
+        "recommended_weekly_restock": 20,
+        "restock_priority": "AMAN (Slow Moving)"
+      }
+    ],
+    "golden_hour": {
+      "peak_day": "Jumat",
+      "peak_hour_wita": "18:00 - 19:00 WITA",
+      "top_5_slots": [
+        {
+          "day": "Jumat",
+          "hour_wita": "18:00",
+          "total_traffic": 545
+        },
+        {
+          "day": "Rabu",
+          "hour_wita": "18:00",
+          "total_traffic": 522
+        },
+        {
+          "day": "Senin",
+          "hour_wita": "18:00",
+          "total_traffic": 506
+        },
+        {
+          "day": "Jumat",
+          "hour_wita": "17:00",
+          "total_traffic": 452
+        },
+        {
+          "day": "Senin",
+          "hour_wita": "17:00",
+          "total_traffic": 419
+        }
+      ],
+      "by_day": [
+        {
+          "day": "Senin",
+          "total_traffic": 2580
+        },
+        {
+          "day": "Selasa",
+          "total_traffic": 1736
+        },
+        {
+          "day": "Rabu",
+          "total_traffic": 2575
+        },
+        {
+          "day": "Kamis",
+          "total_traffic": 1678
+        },
+        {
+          "day": "Jumat",
+          "total_traffic": 2648
+        },
+        {
+          "day": "Sabtu",
+          "total_traffic": 2347
+        },
+        {
+          "day": "Minggu",
+          "total_traffic": 1013
+        }
+      ],
+      "by_hour": [
+        {
+          "hour_wita": "06:00",
+          "total_traffic": 221
+        },
+        {
+          "hour_wita": "07:00",
+          "total_traffic": 977
+        },
+        {
+          "hour_wita": "08:00",
+          "total_traffic": 1458
+        },
+        {
+          "hour_wita": "09:00",
+          "total_traffic": 987
+        },
+        {
+          "hour_wita": "10:00",
+          "total_traffic": 473
+        },
+        {
+          "hour_wita": "11:00",
+          "total_traffic": 262
+        },
+        {
+          "hour_wita": "12:00",
+          "total_traffic": 124
+        },
+        {
+          "hour_wita": "13:00",
+          "total_traffic": 146
+        },
+        {
+          "hour_wita": "14:00",
+          "total_traffic": 242
+        },
+        {
+          "hour_wita": "15:00",
+          "total_traffic": 510
+        },
+        {
+          "hour_wita": "16:00",
+          "total_traffic": 1188
+        },
+        {
+          "hour_wita": "17:00",
+          "total_traffic": 2238
+        },
+        {
+          "hour_wita": "18:00",
+          "total_traffic": 2642
+        },
+        {
+          "hour_wita": "19:00",
+          "total_traffic": 2008
+        },
+        {
+          "hour_wita": "20:00",
+          "total_traffic": 846
+        },
+        {
+          "hour_wita": "21:00",
+          "total_traffic": 255
+        }
+      ]
+    }
+  },
+  "ml_forecast": {
+    "target_month": "2027-01",
+    "best_model": "Gradient Boosting",
+    "predicted_next_month_revenue": 21080228,
+    "confidence_interval": {
+      "lower_bound": 16974688,
+      "upper_bound": 25185768
+    },
+    "model_benchmark": [
+      {
+        "model": "Ridge Regression",
+        "daily_mae": 277230.87,
+        "daily_rmse": 367462.27,
+        "horizon_total_error_pct": 1.01
+      },
+      {
+        "model": "Random Forest",
+        "daily_mae": 276573.91,
+        "daily_rmse": 391267.36,
+        "horizon_total_error_pct": 8.11
+      },
+      {
+        "model": "Gradient Boosting",
+        "daily_mae": 269920.28,
+        "daily_rmse": 384032.99,
+        "horizon_total_error_pct": 12.38
+      }
+    ],
+    "daily_forecast": [
+      {
+        "date": "2027-01-01",
+        "predicted_revenue": 665919
+      },
+      {
+        "date": "2027-01-02",
+        "predicted_revenue": 587850
+      },
+      {
+        "date": "2027-01-03",
+        "predicted_revenue": 362191
+      },
+      {
+        "date": "2027-01-04",
+        "predicted_revenue": 606649
+      },
+      {
+        "date": "2027-01-05",
+        "predicted_revenue": 736912
+      },
+      {
+        "date": "2027-01-06",
+        "predicted_revenue": 617928
+      },
+      {
+        "date": "2027-01-07",
+        "predicted_revenue": 688280
+      },
+      {
+        "date": "2027-01-08",
+        "predicted_revenue": 737554
+      },
+      {
+        "date": "2027-01-09",
+        "predicted_revenue": 702267
+      },
+      {
+        "date": "2027-01-10",
+        "predicted_revenue": 459259
+      },
+      {
+        "date": "2027-01-11",
+        "predicted_revenue": 639703
+      },
+      {
+        "date": "2027-01-12",
+        "predicted_revenue": 689148
+      },
+      {
+        "date": "2027-01-13",
+        "predicted_revenue": 617975
+      },
+      {
+        "date": "2027-01-14",
+        "predicted_revenue": 625764
+      },
+      {
+        "date": "2027-01-15",
+        "predicted_revenue": 669492
+      },
+      {
+        "date": "2027-01-16",
+        "predicted_revenue": 822329
+      },
+      {
+        "date": "2027-01-17",
+        "predicted_revenue": 522320
+      },
+      {
+        "date": "2027-01-18",
+        "predicted_revenue": 672087
+      },
+      {
+        "date": "2027-01-19",
+        "predicted_revenue": 639859
+      },
+      {
+        "date": "2027-01-20",
+        "predicted_revenue": 646459
+      },
+      {
+        "date": "2027-01-21",
+        "predicted_revenue": 693013
+      },
+      {
+        "date": "2027-01-22",
+        "predicted_revenue": 754732
+      },
+      {
+        "date": "2027-01-23",
+        "predicted_revenue": 726267
+      },
+      {
+        "date": "2027-01-24",
+        "predicted_revenue": 669419
+      },
+      {
+        "date": "2027-01-25",
+        "predicted_revenue": 913571
+      },
+      {
+        "date": "2027-01-26",
+        "predicted_revenue": 718479
+      },
+      {
+        "date": "2027-01-27",
+        "predicted_revenue": 809732
+      },
+      {
+        "date": "2027-01-28",
+        "predicted_revenue": 846615
+      },
+      {
+        "date": "2027-01-29",
+        "predicted_revenue": 912825
+      },
+      {
+        "date": "2027-01-30",
+        "predicted_revenue": 782543
+      },
+      {
+        "date": "2027-01-31",
+        "predicted_revenue": 543087
+      }
+    ]
+  }
+}

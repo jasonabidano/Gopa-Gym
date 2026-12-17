@@ -1,43 +1,35 @@
 """
-Gopa Gym Business Intelligence & Machine Learning Pipeline (Dynamic & Auto-Update)
-==================================================================================
-Sesuai dengan ERD Gopa Gym v0.5, API Contract v0.5, dan kesepakatan tim:
-- Pemisahan aturan `is_backfill`:
-  1. Hitungan **Member Baru (`activation`), Perpanjangan (`renewal`), Member Aktif, & Rasio Retensi**:
-     MENGIKUTSERTAKAN seluruh periode valid (`voided_at IS NULL`), TERMASUK yang `is_backfill = True`
-     (karena data migrasi dari buku adalah transaksi member asli sebelum aplikasi berjalan).
-  2. Hitungan **Rekap Pendapatan Kasir / Omzet Aplikasi & Training ML**:
-     Mengecualikan `is_backfill = True` agar uang lama dari buku tidak terhitung ganda sebagai
-     pendapatan kasir hari ini (tetap menyediakan field `backfill_membership_revenue` sebagai
-     informasi terpisah jika owner ingin melihat total historis termasuk buku).
-- 100% Dinamis terhadap Produk Baru: Tidak ada nama/harga produk yang di-hardcode.
-- Zona waktu: WITA (Asia/Makassar).
-- Auto-Update: Menggunakan SHA-256 fingerprinting atas seluruh file CSV.
-
-Contoh menjalankan di Windows (gunakan `py`):
-  1. Sekali jalan (one-shot):
-     py gopa_gym_bi_ml.py --data-dir ./gopa_gym_dummy_data --output ./bi_dashboard_output.json
-  2. Mode Pantau Otomatis (auto-update tiap 5 detik saat data berubah):
-     py gopa_gym_bi_ml.py --data-dir ./gopa_gym_dummy_data --output ./bi_dashboard_output.json --watch --interval 5
-  3. Demo Simulasi Produk Baru & Auto-Update:
-     py gopa_gym_bi_ml.py --data-dir ./gopa_gym_dummy_data --demo-update
+Gopa Gym Business Intelligence & Machine Learning Pipeline (Supabase + Local CSV)
+=================================================================================
+Disesuaikan mengikuti pola `members-analytics/pipeline.py` tanpa overlap:
+- Sumber data:
+  1. Mode Live (Render / Supabase): membaca 9 tabel ERD v0.5 langsung dari PostgreSQL (`DATABASE_URL`).
+  2. Mode Lokal (Offline / Testing): membaca 9 file CSV di folder `--data-dir`.
+- Target penyimpanan Supabase:
+  Tabel `public.dashboard_analytics` pada baris `id = 2` (baris `id = 1` khusus `members-analytics`).
+- Aturan bisnis Gopa Gym v0.5:
+  - `is_backfill = True` TETAP dihitung untuk jumlah member baru (`activation`), perpanjangan (`renewal`),
+    member aktif, dan rasio retensi; namun dikecualikan dari rekap omzet kasir.
+  - 100% dinamis terhadap produk baru (`products.kind` = 'goods' / 'visit').
+  - Zona waktu: WITA (`Asia/Makassar`).
+  - Fallback aman jika data produksi di Supabase masih < 45 hari.
 """
 
-import os
-import sys
-import uuid
-import json
-import time
-import shutil
-import hashlib
 import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import time
+import uuid
 import warnings
-from datetime import datetime, date, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import Ridge
-from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 warnings.filterwarnings("ignore")
@@ -69,7 +61,7 @@ DAY_NAMES_ID = {
 
 
 class GopaGymAnalyticsEngine:
-    """Engine BI & ML reaktif dan dinamis untuk Gopa Gym."""
+    """Engine BI & ML reaktif dan dinamis untuk Gopa Gym (Supabase & CSV)."""
 
     def __init__(self, data_dir: str = "gopa_gym_data", output_path: str = "bi_dashboard_output.json"):
         self.data_dir = data_dir
@@ -77,14 +69,14 @@ class GopaGymAnalyticsEngine:
         self.last_fingerprint = None
 
     def compute_data_fingerprint(self) -> str:
-        """Menghitung SHA-256 gabungan seluruh file CSV untuk deteksi perubahan data otomatis."""
+        """Menghitung SHA-256 gabungan seluruh file CSV lokal untuk mode --watch."""
         hasher = hashlib.sha256()
         for tbl in REQUIRED_TABLES:
             fpath = os.path.join(self.data_dir, f"{tbl}.csv")
             if not os.path.exists(fpath):
                 raise FileNotFoundError(
                     f"File tabel tidak ditemukan: {fpath}\n"
-                    f"Pastikan folder --data-dir berisi 9 file CSV hasil ekstrak gopa_gym_dummy_data.zip."
+                    f"Pastikan folder --data-dir berisi 9 file CSV tabel ERD v0.5."
                 )
             hasher.update(tbl.encode("utf-8"))
             with open(fpath, "rb") as f:
@@ -95,12 +87,33 @@ class GopaGymAnalyticsEngine:
                     hasher.update(chunk)
         return hasher.hexdigest()
 
-    def load_tables(self) -> dict:
-        """Memuat seluruh tabel CSV sesuai ERD v0.5."""
-        tables = {}
+    @staticmethod
+    def compute_tables_fingerprint(tables: dict) -> str:
+        """Menghitung SHA-256 fingerprint dari DataFrame live Supabase."""
+        hasher = hashlib.sha256()
         for tbl in REQUIRED_TABLES:
-            fpath = os.path.join(self.data_dir, f"{tbl}.csv")
-            tables[tbl] = pd.read_csv(fpath)
+            df = tables[tbl]
+            hasher.update(tbl.encode("utf-8"))
+            hasher.update(str(len(df)).encode("utf-8"))
+            if not df.empty:
+                hasher.update(pd.util.hash_pandas_object(df, index=False).values.tobytes())
+        return hasher.hexdigest()
+
+    def load_tables_from_csv(self) -> dict:
+        """Memuat 9 tabel CSV lokal."""
+        return {tbl: pd.read_csv(os.path.join(self.data_dir, f"{tbl}.csv")) for tbl in REQUIRED_TABLES}
+
+    @staticmethod
+    def load_tables_from_supabase(db_url: str) -> dict:
+        """Memuat 9 tabel ERD v0.5 langsung dari PostgreSQL Supabase (driver psycopg v3)."""
+        from sqlalchemy import create_engine, text
+
+        clean_url = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", db_url)
+        engine = create_engine(clean_url, pool_pre_ping=True)
+        tables = {}
+        with engine.connect() as conn:
+            for tbl in REQUIRED_TABLES:
+                tables[tbl] = pd.read_sql_query(text(f'SELECT * FROM public."{tbl}"'), conn)
         return tables
 
     @staticmethod
@@ -109,14 +122,11 @@ class GopaGymAnalyticsEngine:
 
     def build_daily_revenue_series(self, tables: dict) -> pd.DataFrame:
         """
-        Menyusun deret waktu harian (WITA) yang sudah disaring:
-        - Hitungan member baru (`activation`) & perpanjangan (`renewal`):
-          SEMUA periode valid (`voided_at IS NULL`), TERMASUK `is_backfill = True` (data dari buku).
-        - Pendapatan kasir membership (`membership_revenue`):
-          Hanya `voided_at IS NULL` dan `is_backfill == False` agar uang lama buku tidak masuk rekap kasir.
-        - Pendapatan buku (`backfill_membership_revenue`):
-          Dicatat terpisah untuk referensi historis.
-        - Pendapatan sales (Tamu Harian & Suplemen/Goods): `voided_at IS NULL`.
+        Menyusun deret waktu harian (WITA):
+        - `new_members` & `renewals`: SEMUA periode valid (`voided_at IS NULL`), TERMASUK `is_backfill = True`.
+        - `membership_revenue`: hanya `voided_at IS NULL` dan `is_backfill == False`.
+        - `backfill_membership_revenue`: dicatat terpisah sebagai referensi buku lama.
+        - `visit_revenue` & `product_revenue`: dinamis dari `sales` (`voided_at IS NULL`) & `products.kind`.
         """
         df_ms = tables["memberships"].copy()
         df_pay = tables["payments"].copy()
@@ -124,58 +134,56 @@ class GopaGymAnalyticsEngine:
         df_items = tables["sale_items"].copy()
         df_prod = tables["products"].copy()
 
-        # 1. Valid memberships (voided_at IS NULL) — JANGAN buang is_backfill untuk hitung member baru/perpanjangan!
         valid_ms = df_ms[df_ms["voided_at"].isna()].copy()
         valid_ms_ids = set(valid_ms["id"])
 
-        df_pay["is_backfill"] = df_pay["is_backfill"].astype(str).str.lower().isin(["true", "1"])
-        all_valid_pay = df_pay[df_pay["membership_id"].isin(valid_ms_ids)].copy()
-        all_valid_pay["paid_wita"] = self._to_wita(all_valid_pay["paid_at"])
-        all_valid_pay["date"] = all_valid_pay["paid_wita"].dt.date
-        all_valid_pay = all_valid_pay.merge(
-            valid_ms[["id", "type"]], left_on="membership_id", right_on="id", suffixes=("", "_ms")
-        )
+        if not df_pay.empty:
+            df_pay["is_backfill"] = df_pay["is_backfill"].astype(str).str.lower().isin(["true", "1"])
+            all_valid_pay = df_pay[df_pay["membership_id"].isin(valid_ms_ids)].copy()
+            all_valid_pay["paid_wita"] = self._to_wita(all_valid_pay["paid_at"])
+            all_valid_pay["date"] = all_valid_pay["paid_wita"].dt.date
+            all_valid_pay = all_valid_pay.merge(
+                valid_ms[["id", "type"]], left_on="membership_id", right_on="id", suffixes=("", "_ms")
+            )
+        else:
+            all_valid_pay = pd.DataFrame(columns=["date", "type", "is_backfill", "amount"])
 
-        # 1a. Hitungan member baru & perpanjangan: SEMUA transaksi valid (termasuk backfill dari buku)
-        daily_member_counts = all_valid_pay.groupby("date").agg(
-            new_members=("type", lambda s: int((s == "activation").sum())),
-            renewals=("type", lambda s: int((s == "renewal").sum())),
-            backfill_members=("is_backfill", lambda s: int(s.sum())),
-        )
+        if not all_valid_pay.empty:
+            daily_member_counts = all_valid_pay.groupby("date").agg(
+                new_members=("type", lambda s: int((s == "activation").sum())),
+                renewals=("type", lambda s: int((s == "renewal").sum())),
+                backfill_members=("is_backfill", lambda s: int(s.sum())),
+            )
+            daily_ms_rev = all_valid_pay[~all_valid_pay["is_backfill"]].groupby("date").agg(
+                membership_revenue=("amount", "sum")
+            )
+            daily_backfill_rev = all_valid_pay[all_valid_pay["is_backfill"]].groupby("date").agg(
+                backfill_membership_revenue=("amount", "sum")
+            )
+        else:
+            daily_member_counts = pd.DataFrame(columns=["new_members", "renewals", "backfill_members"])
+            daily_ms_rev = pd.DataFrame(columns=["membership_revenue"])
+            daily_backfill_rev = pd.DataFrame(columns=["backfill_membership_revenue"])
 
-        # 1b. Pendapatan kasir membership: hanya non-backfill (uang masuk di sistem)
-        non_backfill_pay = all_valid_pay[~all_valid_pay["is_backfill"]]
-        daily_ms_rev = non_backfill_pay.groupby("date").agg(
-            membership_revenue=("amount", "sum"),
-        )
-
-        # 1c. Nominal membership dari buku (backfill) disimpan terpisah sebagai referensi
-        backfill_pay = all_valid_pay[all_valid_pay["is_backfill"]]
-        daily_backfill_rev = backfill_pay.groupby("date").agg(
-            backfill_membership_revenue=("amount", "sum"),
-        )
-
-        # 2. Valid sales split dynamically by products.kind ('visit' vs 'goods')
-        valid_sales = df_sales[df_sales["voided_at"].isna()].copy()
-        valid_sales["sold_wita"] = self._to_wita(valid_sales["sold_at"])
-        valid_sales["date"] = valid_sales["sold_wita"].dt.date
-
-        items_joined = (
-            df_items.merge(valid_sales[["id", "date", "method"]], left_on="sale_id", right_on="id", suffixes=("", "_sale"))
-            .merge(df_prod[["id", "name", "kind", "unit"]], left_on="product_id", right_on="id", suffixes=("", "_prod"))
-        )
-
-        visit_items = items_joined[items_joined["kind"] == "visit"]
-        goods_items = items_joined[items_joined["kind"] == "goods"]
-
-        daily_visit = visit_items.groupby("date").agg(
-            visit_revenue=("subtotal", "sum"),
-            daily_visitors=("quantity", "sum"),
-        )
-        daily_goods = goods_items.groupby("date").agg(
-            product_revenue=("subtotal", "sum"),
-            product_units=("quantity", "sum"),
-        )
+        valid_sales = df_sales[df_sales["voided_at"].isna()].copy() if not df_sales.empty else pd.DataFrame()
+        if not valid_sales.empty and not df_items.empty and not df_prod.empty:
+            valid_sales["sold_wita"] = self._to_wita(valid_sales["sold_at"])
+            valid_sales["date"] = valid_sales["sold_wita"].dt.date
+            items_joined = (
+                df_items.merge(valid_sales[["id", "date", "method"]], left_on="sale_id", right_on="id", suffixes=("", "_sale"))
+                .merge(df_prod[["id", "name", "kind", "unit"]], left_on="product_id", right_on="id", suffixes=("", "_prod"))
+            )
+            daily_visit = items_joined[items_joined["kind"] == "visit"].groupby("date").agg(
+                visit_revenue=("subtotal", "sum"),
+                daily_visitors=("quantity", "sum"),
+            )
+            daily_goods = items_joined[items_joined["kind"] == "goods"].groupby("date").agg(
+                product_revenue=("subtotal", "sum"),
+                product_units=("quantity", "sum"),
+            )
+        else:
+            daily_visit = pd.DataFrame(columns=["visit_revenue", "daily_visitors"])
+            daily_goods = pd.DataFrame(columns=["product_revenue", "product_units"])
 
         all_dates = []
         if not all_valid_pay.empty:
@@ -183,9 +191,11 @@ class GopaGymAnalyticsEngine:
         if not valid_sales.empty:
             all_dates.extend([valid_sales["date"].min(), valid_sales["date"].max()])
 
-        min_d, max_d = min(all_dates), max(all_dates)
-        full_idx = pd.date_range(min_d, max_d, freq="D").date
+        if not all_dates:
+            today_wita = datetime.now(WITA_OFFSET).date()
+            all_dates = [today_wita, today_wita]
 
+        full_idx = pd.date_range(min(all_dates), max(all_dates), freq="D").date
         daily = pd.DataFrame(index=full_idx)
         daily.index.name = "date"
         daily = (
@@ -198,15 +208,8 @@ class GopaGymAnalyticsEngine:
         )
 
         int_cols = [
-            "membership_revenue",
-            "backfill_membership_revenue",
-            "visit_revenue",
-            "product_revenue",
-            "new_members",
-            "renewals",
-            "backfill_members",
-            "daily_visitors",
-            "product_units",
+            "membership_revenue", "backfill_membership_revenue", "visit_revenue", "product_revenue",
+            "new_members", "renewals", "backfill_members", "daily_visitors", "product_units",
         ]
         for col in int_cols:
             daily[col] = daily[col].astype(int)
@@ -218,7 +221,7 @@ class GopaGymAnalyticsEngine:
         return daily
 
     def compute_business_intelligence(self, tables: dict, daily: pd.DataFrame) -> dict:
-        """Menghitung seluruh KPI BI yang simpel, dinamis, dan actionable bagi owner & admin."""
+        """Menghitung KPI BI operasional, tren pendapatan, restock produk, dan Golden Hour."""
         df_members = tables["members"].copy()
         df_ms = tables["memberships"].copy()
         df_pay = tables["payments"].copy()
@@ -229,7 +232,6 @@ class GopaGymAnalyticsEngine:
 
         ref_date = daily["date"].max()
 
-        # 1. Monthly Trend (new_members & renewals sudah mencakup is_backfill!)
         monthly = (
             daily.groupby("month", as_index=False)
             .agg(
@@ -254,153 +256,113 @@ class GopaGymAnalyticsEngine:
         rev_prev_30 = int(prev_30["total_revenue"].sum())
         growth_30d_pct = round(((rev_last_30 - rev_prev_30) / rev_prev_30 * 100), 2) if rev_prev_30 > 0 else 0.0
 
-        # Active members & expiring soon: mencakup periode dari buku (is_backfill) selama voided_at IS NULL
-        valid_ms = df_ms[df_ms["voided_at"].isna()].copy()
-        valid_ms["start_dt"] = pd.to_datetime(valid_ms["start_date"]).dt.date
-        valid_ms["end_dt"] = pd.to_datetime(valid_ms["end_date"]).dt.date
-        active_member_ids = set(
-            valid_ms[(valid_ms["start_dt"] <= ref_date) & (valid_ms["end_dt"] >= ref_date)]["member_id"]
-        )
-        expiring_soon_ids = set(
-            valid_ms[(valid_ms["end_dt"] >= ref_date) & (valid_ms["end_dt"] <= ref_date + timedelta(days=7))]["member_id"]
-        )
+        valid_ms = df_ms[df_ms["voided_at"].isna()].copy() if not df_ms.empty else pd.DataFrame()
+        if not valid_ms.empty:
+            valid_ms["start_dt"] = pd.to_datetime(valid_ms["start_date"]).dt.date
+            valid_ms["end_dt"] = pd.to_datetime(valid_ms["end_date"]).dt.date
+            active_member_ids = set(valid_ms[(valid_ms["start_dt"] <= ref_date) & (valid_ms["end_dt"] >= ref_date)]["member_id"])
+            expiring_soon_ids = set(valid_ms[(valid_ms["end_dt"] >= ref_date) & (valid_ms["end_dt"] <= ref_date + timedelta(days=7))]["member_id"])
+        else:
+            active_member_ids, expiring_soon_ids = set(), set()
 
-        # Payment method share (uang masuk di kasir: non-backfill payments + valid sales)
-        df_pay["is_backfill"] = df_pay["is_backfill"].astype(str).str.lower().isin(["true", "1"])
-        valid_pay = df_pay[(~df_pay["is_backfill"]) & (df_pay["membership_id"].isin(set(valid_ms["id"])))]
-        valid_sales = df_sales[df_sales["voided_at"].isna()].copy()
+        if not df_pay.empty and not valid_ms.empty:
+            df_pay["is_backfill"] = df_pay["is_backfill"].astype(str).str.lower().isin(["true", "1"])
+            valid_pay = df_pay[(~df_pay["is_backfill"]) & (df_pay["membership_id"].isin(set(valid_ms["id"])))]
+            pm_pay = valid_pay.groupby("method")["amount"].sum()
+        else:
+            pm_pay = pd.Series(dtype=float)
 
-        pm_pay = valid_pay.groupby("method")["amount"].sum()
-        pm_sales = valid_sales.groupby("method")["total"].sum()
+        valid_sales = df_sales[df_sales["voided_at"].isna()].copy() if not df_sales.empty else pd.DataFrame()
+        pm_sales = valid_sales.groupby("method")["total"].sum() if not valid_sales.empty else pd.Series(dtype=float)
         pm_total = pm_pay.add(pm_sales, fill_value=0).astype(int)
         payment_methods_summary = {m: int(pm_total.get(m, 0)) for m in ["cash", "transfer", "qris"]}
 
-        # 2. Top Products & Restock Priority (100% DINAMIS berbasis product_id)
-        valid_sales["sold_wita"] = self._to_wita(valid_sales["sold_at"])
-        valid_sales["date"] = valid_sales["sold_wita"].dt.date
+        # Top Products & Restock Priority (100% dinamis)
+        goods_catalog = df_prod[df_prod["kind"] == "goods"][["id", "name", "unit", "price", "is_active"]].copy() if not df_prod.empty else pd.DataFrame()
+        goods_export = []
+        active_goods_count = 0
 
-        goods_catalog = df_prod[df_prod["kind"] == "goods"][["id", "name", "unit", "price", "is_active"]].copy()
-        goods_catalog["unit"] = goods_catalog["unit"].fillna("pcs").replace("", "pcs")
-        goods_catalog["is_active"] = goods_catalog["is_active"].astype(str).str.lower().isin(["true", "1"])
+        if not goods_catalog.empty:
+            goods_catalog["unit"] = goods_catalog["unit"].fillna("pcs").replace("", "pcs")
+            goods_catalog["is_active"] = goods_catalog["is_active"].astype(str).str.lower().isin(["true", "1"])
+            active_goods_count = int(goods_catalog["is_active"].sum())
 
-        items_goods = df_items.merge(
-            valid_sales[["id", "date"]], left_on="sale_id", right_on="id", suffixes=("", "_sale")
-        ).merge(
-            goods_catalog[["id"]], left_on="product_id", right_on="id", suffixes=("", "_prod")
-        )
+            if not valid_sales.empty and not df_items.empty:
+                valid_sales["sold_wita"] = self._to_wita(valid_sales["sold_at"])
+                valid_sales["date"] = valid_sales["sold_wita"].dt.date
+                items_goods = df_items.merge(
+                    valid_sales[["id", "date"]], left_on="sale_id", right_on="id", suffixes=("", "_sale")
+                ).merge(goods_catalog[["id"]], left_on="product_id", right_on="id", suffixes=("", "_prod"))
+                goods_all = items_goods.groupby("product_id", as_index=False).agg(total_qty=("quantity", "sum"), total_revenue=("subtotal", "sum"))
+                goods_30d = items_goods[items_goods["date"] > (ref_date - timedelta(days=30))].groupby("product_id", as_index=False).agg(
+                    qty_last_30d=("quantity", "sum"), rev_last_30d=("subtotal", "sum")
+                )
+            else:
+                goods_all = pd.DataFrame(columns=["product_id", "total_qty", "total_revenue"])
+                goods_30d = pd.DataFrame(columns=["product_id", "qty_last_30d", "rev_last_30d"])
 
-        goods_all = items_goods.groupby("product_id", as_index=False).agg(
-            total_qty=("quantity", "sum"),
-            total_revenue=("subtotal", "sum"),
-        )
-        goods_30d = (
-            items_goods[items_goods["date"] > (ref_date - timedelta(days=30))]
-            .groupby("product_id", as_index=False)
-            .agg(qty_last_30d=("quantity", "sum"), rev_last_30d=("subtotal", "sum"))
-        )
+            goods_summary = (
+                goods_catalog.merge(goods_all, left_on="id", right_on="product_id", how="left")
+                .merge(goods_30d, left_on="id", right_on="product_id", how="left", suffixes=("", "_30d"))
+            )
+            for col in ["total_qty", "total_revenue", "qty_last_30d", "rev_last_30d"]:
+                goods_summary[col] = goods_summary[col].fillna(0).astype(int)
 
-        goods_summary = (
-            goods_catalog.merge(goods_all, left_on="id", right_on="product_id", how="left")
-            .merge(goods_30d, left_on="id", right_on="product_id", how="left", suffixes=("", "_30d"))
-        )
-        for col in ["total_qty", "total_revenue", "qty_last_30d", "rev_last_30d"]:
-            goods_summary[col] = goods_summary[col].fillna(0).astype(int)
+            goods_summary = goods_summary[(goods_summary["is_active"]) | (goods_summary["total_qty"] > 0)].copy()
+            goods_summary["avg_daily_qty_30d"] = (goods_summary["qty_last_30d"] / 30.0).round(2)
+            goods_summary["recommended_weekly_restock"] = np.ceil(goods_summary["avg_daily_qty_30d"] * 7 * 1.25).astype(int)
+            goods_summary = goods_summary.sort_values(["qty_last_30d", "total_qty"], ascending=False)
 
-        goods_summary = goods_summary[(goods_summary["is_active"]) | (goods_summary["total_qty"] > 0)].copy()
-        goods_summary["avg_daily_qty_30d"] = (goods_summary["qty_last_30d"] / 30.0).round(2)
-        goods_summary["recommended_weekly_restock"] = np.ceil(goods_summary["avg_daily_qty_30d"] * 7 * 1.25).astype(int)
-        goods_summary = goods_summary.sort_values(["qty_last_30d", "total_qty"], ascending=False)
+            max_vel = goods_summary["avg_daily_qty_30d"].max() if not goods_summary.empty else 1.0
+            def classify_restock(v):
+                if v <= 0:
+                    return "BARU / BELUM ADA PENJUALAN 30 HARI"
+                ratio = v / max_vel if max_vel > 0 else 0
+                if ratio >= 0.65:
+                    return "PRIORITAS TINGGI (Cepat Habis)"
+                elif ratio >= 0.35:
+                    return "SEDANG (Pantau Mingguan)"
+                return "AMAN (Slow Moving)"
 
-        max_vel = goods_summary["avg_daily_qty_30d"].max() if not goods_summary.empty else 1.0
-        def classify_restock(v):
-            if v <= 0:
-                return "BARU / BELUM ADA PENJUALAN 30 HARI"
-            ratio = v / max_vel if max_vel > 0 else 0
-            if ratio >= 0.65:
-                return "PRIORITAS TINGGI (Cepat Habis)"
-            elif ratio >= 0.35:
-                return "SEDANG (Pantau Mingguan)"
-            return "AMAN (Slow Moving)"
+            goods_summary["restock_priority"] = goods_summary["avg_daily_qty_30d"].apply(classify_restock)
+            goods_export = goods_summary[[
+                "id", "name", "unit", "price", "is_active",
+                "total_qty", "total_revenue", "qty_last_30d", "rev_last_30d",
+                "avg_daily_qty_30d", "recommended_weekly_restock", "restock_priority",
+            ]].to_dict(orient="records")
 
-        goods_summary["restock_priority"] = goods_summary["avg_daily_qty_30d"].apply(classify_restock)
-        goods_export_cols = [
-            "id", "name", "unit", "price", "is_active",
-            "total_qty", "total_revenue", "qty_last_30d", "rev_last_30d",
-            "avg_daily_qty_30d", "recommended_weekly_restock", "restock_priority",
-        ]
+        # Golden Hour / Jam Ramai (checkins + Tamu Harian)
+        traffic_parts = []
+        if not df_ci.empty:
+            ci_wita = self._to_wita(df_ci["checked_in_at"]).dropna()
+            traffic_parts.append(pd.DataFrame({"dow": ci_wita.dt.dayofweek, "hour": ci_wita.dt.hour, "count": 1}))
 
-        # 3. Golden Hour / Jam Ramai (checkins + Tamu Harian)
-        ci_wita = self._to_wita(df_ci["checked_in_at"]).dropna()
-        ci_events = pd.DataFrame({
-            "dow": ci_wita.dt.dayofweek,
-            "hour": ci_wita.dt.hour,
-            "count": 1,
-            "source": "member_checkin",
-        })
+        if not valid_sales.empty and not df_items.empty and not df_prod.empty:
+            if "sold_wita" not in valid_sales.columns:
+                valid_sales["sold_wita"] = self._to_wita(valid_sales["sold_at"])
+            visit_sales = (
+                df_items.merge(df_prod[df_prod["kind"] == "visit"][["id"]], left_on="product_id", right_on="id", suffixes=("", "_p"))
+                .merge(valid_sales[["id", "sold_wita"]], left_on="sale_id", right_on="id", suffixes=("", "_s"))
+            )
+            if not visit_sales.empty:
+                traffic_parts.append(pd.DataFrame({
+                    "dow": visit_sales["sold_wita"].dt.dayofweek,
+                    "hour": visit_sales["sold_wita"].dt.hour,
+                    "count": visit_sales["quantity"].astype(int),
+                }))
 
-        visit_sales = (
-            df_items.merge(df_prod[df_prod["kind"] == "visit"][["id"]], left_on="product_id", right_on="id", suffixes=("", "_p"))
-            .merge(valid_sales[["id", "sold_wita"]], left_on="sale_id", right_on="id", suffixes=("", "_s"))
-        )
-        visit_events = pd.DataFrame({
-            "dow": visit_sales["sold_wita"].dt.dayofweek,
-            "hour": visit_sales["sold_wita"].dt.hour,
-            "count": visit_sales["quantity"].astype(int),
-            "source": "daily_visitor",
-        })
+        if traffic_parts:
+            traffic = pd.concat(traffic_parts, ignore_index=True)
+            heatmap_df = traffic.groupby(["dow", "hour"], as_index=False)["count"].sum()
+            heatmap_df["day_name"] = heatmap_df["dow"].map(DAY_NAMES_ID)
+            top_slots = heatmap_df.sort_values("count", ascending=False).head(5)
+            busiest_days = traffic.groupby("dow", as_index=False)["count"].sum().sort_values("count", ascending=False)
+            busiest_days["day_name"] = busiest_days["dow"].map(DAY_NAMES_ID)
+            busiest_hours = traffic.groupby("hour", as_index=False)["count"].sum().sort_values("count", ascending=False)
 
-        traffic = pd.concat([ci_events, visit_events], ignore_index=True)
-        heatmap_df = traffic.groupby(["dow", "hour"], as_index=False)["count"].sum()
-        heatmap_df["day_name"] = heatmap_df["dow"].map(DAY_NAMES_ID)
-
-        top_slots = heatmap_df.sort_values("count", ascending=False).head(5)
-        busiest_days = traffic.groupby("dow", as_index=False)["count"].sum().sort_values("count", ascending=False)
-        busiest_days["day_name"] = busiest_days["dow"].map(DAY_NAMES_ID)
-        busiest_hours = traffic.groupby("hour", as_index=False)["count"].sum().sort_values("count", ascending=False)
-
-        # 4. Member Demographics
-        active_dem = df_members[df_members["deleted_at"].isna()].copy()
-        gender_counts = active_dem["gender"].value_counts().to_dict()
-        ages = ref_date.year - pd.to_datetime(active_dem["birth_date"], errors="coerce").dt.year
-        age_groups = pd.cut(ages, bins=[0, 24, 32, 40, 120], labels=["18-24", "25-32", "33-40", "41+"])
-        age_counts = age_groups.value_counts().sort_index().to_dict()
-
-        total_new_members = int(daily["new_members"].sum())
-        total_renewals = int(daily["renewals"].sum())
-        total_backfill_members = int(daily["backfill_members"].sum())
-
-        return {
-            "reference_date_wita": ref_date.isoformat(),
-            "kpi_summary": {
-                "total_revenue_all_time": int(daily["total_revenue"].sum()),
-                "backfill_membership_revenue_all_time": int(daily["backfill_membership_revenue"].sum()),
-                "revenue_last_30_days": rev_last_30,
-                "revenue_prev_30_days": rev_prev_30,
-                "growth_30d_pct": growth_30d_pct,
-                "daily_revenue_mean": round(float(daily["total_revenue"].mean()), 2),
-                "daily_revenue_std": round(float(daily["total_revenue"].std()), 2),
-                "active_members_count": len(active_member_ids),
-                "expiring_in_7_days_count": len(expiring_soon_ids),
-                "total_members_registered": int(len(active_dem)),
-                "total_new_members_all_time": total_new_members,
-                "total_renewals_all_time": total_renewals,
-                "total_backfill_entries_included": total_backfill_members,
-                "active_goods_catalog_count": int(goods_catalog["is_active"].sum()),
-                "renewal_rate_pct": round(
-                    total_renewals / max(1, total_renewals + total_new_members) * 100, 2
-                ),
-                "revenue_composition": {
-                    "membership": int(daily["membership_revenue"].sum()),
-                    "daily_visit": int(daily["visit_revenue"].sum()),
-                    "products_supplements": int(daily["product_revenue"].sum()),
-                },
-                "payment_methods": payment_methods_summary,
-            },
-            "monthly_trend": monthly.to_dict(orient="records"),
-            "top_products_restock": goods_summary[goods_export_cols].to_dict(orient="records"),
-            "golden_hour": {
-                "peak_day": busiest_days.iloc[0]["day_name"] if not busiest_days.empty else "-",
-                "peak_hour_wita": f"{int(busiest_hours.iloc[0]['hour']):02d}:00 - {int(busiest_hours.iloc[0]['hour'])+1:02d}:00 WITA" if not busiest_hours.empty else "-",
+            golden_hour_obj = {
+                "peak_day": busiest_days.iloc[0]["day_name"],
+                "peak_hour_wita": f"{int(busiest_hours.iloc[0]['hour']):02d}:00 - {int(busiest_hours.iloc[0]['hour'])+1:02d}:00 WITA",
                 "top_5_slots": [
                     {"day": r["day_name"], "hour_wita": f"{int(r['hour']):02d}:00", "total_traffic": int(r["count"])}
                     for _, r in top_slots.iterrows()
@@ -413,15 +375,43 @@ class GopaGymAnalyticsEngine:
                     {"hour_wita": f"{int(r['hour']):02d}:00", "total_traffic": int(r["count"])}
                     for _, r in busiest_hours.sort_values("hour").iterrows()
                 ],
-                "heatmap": [
-                    {"day": r["day_name"], "dow": int(r["dow"]), "hour": int(r["hour"]), "traffic": int(r["count"])}
-                    for _, r in heatmap_df.iterrows()
-                ],
+            }
+        else:
+            golden_hour_obj = {"peak_day": "-", "peak_hour_wita": "-", "top_5_slots": [], "by_day": [], "by_hour": []}
+
+        total_new_members = int(daily["new_members"].sum())
+        total_renewals = int(daily["renewals"].sum())
+        total_backfill_members = int(daily["backfill_members"].sum())
+        active_dem = df_members[df_members["deleted_at"].isna()] if not df_members.empty else pd.DataFrame()
+
+        return {
+            "reference_date_wita": ref_date.isoformat(),
+            "kpi_summary": {
+                "total_revenue_all_time": int(daily["total_revenue"].sum()),
+                "backfill_membership_revenue_all_time": int(daily["backfill_membership_revenue"].sum()),
+                "revenue_last_30_days": rev_last_30,
+                "revenue_prev_30_days": rev_prev_30,
+                "growth_30d_pct": growth_30d_pct,
+                "daily_revenue_mean": round(float(daily["total_revenue"].mean()), 2),
+                "daily_revenue_std": round(float(daily["total_revenue"].std(ddof=0)), 2),
+                "active_members_count": len(active_member_ids),
+                "expiring_in_7_days_count": len(expiring_soon_ids),
+                "total_members_registered": int(len(active_dem)),
+                "total_new_members_all_time": total_new_members,
+                "total_renewals_all_time": total_renewals,
+                "total_backfill_entries_included": total_backfill_members,
+                "active_goods_catalog_count": active_goods_count,
+                "renewal_rate_pct": round(total_renewals / max(1, total_renewals + total_new_members) * 100, 2),
+                "revenue_composition": {
+                    "membership": int(daily["membership_revenue"].sum()),
+                    "daily_visit": int(daily["visit_revenue"].sum()),
+                    "products_supplements": int(daily["product_revenue"].sum()),
+                },
+                "payment_methods": payment_methods_summary,
             },
-            "demographics": {
-                "gender": {str(k): int(v) for k, v in gender_counts.items()},
-                "age_groups": {str(k): int(v) for k, v in age_counts.items()},
-            },
+            "monthly_trend": monthly.to_dict(orient="records"),
+            "top_products_restock": goods_export,
+            "golden_hour": golden_hour_obj,
         }
 
     @staticmethod
@@ -445,6 +435,30 @@ class GopaGymAnalyticsEngine:
         return df
 
     def train_and_forecast_next_month(self, daily: pd.DataFrame) -> dict:
+        """Prediksi pendapatan bulan depan (dengan fallback otomatis jika data < 45 hari)."""
+        last_dt = daily["date_dt"].max()
+        next_month_start = pd.Timestamp(year=last_dt.year + (1 if last_dt.month == 12 else 0), month=(1 if last_dt.month == 12 else last_dt.month + 1), day=1)
+        next_month_end = pd.Timestamp(year=next_month_start.year + (1 if next_month_start.month == 12 else 0), month=(1 if next_month_start.month == 12 else next_month_start.month + 1), day=1) - pd.Timedelta(days=1)
+
+        if len(daily) < 45:
+            avg_daily = float(daily["total_revenue"].mean()) if not daily.empty else 0.0
+            forecast_rows = [
+                {"date": d.strftime("%Y-%m-%d"), "predicted_revenue": int(round(avg_daily))}
+                for d in pd.date_range(next_month_start, next_month_end, freq="D")
+            ]
+            total_pred = int(sum(r["predicted_revenue"] for r in forecast_rows))
+            return {
+                "target_month": next_month_start.strftime("%Y-%m"),
+                "best_model": "Moving Average Fallback (data < 45 hari)",
+                "predicted_next_month_revenue": total_pred,
+                "confidence_interval": {
+                    "lower_bound": int(round(total_pred * 0.85)),
+                    "upper_bound": int(round(total_pred * 1.15)),
+                },
+                "model_benchmark": [],
+                "daily_forecast": forecast_rows,
+            }
+
         feat_df = self._create_ml_features(daily).dropna().reset_index(drop=True)
         feature_cols = [
             "dow", "day_of_month", "month_num", "is_weekend", "is_payday_window", "trend_idx",
@@ -454,9 +468,7 @@ class GopaGymAnalyticsEngine:
         ]
 
         test_horizon = min(30, max(7, len(feat_df) // 6))
-        train_df = feat_df.iloc[:-test_horizon]
-        test_df = feat_df.iloc[-test_horizon:]
-
+        train_df, test_df = feat_df.iloc[:-test_horizon], feat_df.iloc[-test_horizon:]
         X_train, y_train = train_df[feature_cols], train_df["total_revenue"]
         X_test, y_test = test_df[feature_cols], test_df["total_revenue"]
 
@@ -466,43 +478,18 @@ class GopaGymAnalyticsEngine:
             "Gradient Boosting": GradientBoostingRegressor(n_estimators=120, max_depth=3, learning_rate=0.06, random_state=42),
         }
 
-        benchmark = []
-        best_name = None
-        best_mae = float("inf")
-        best_model_cls = None
-
+        benchmark, best_name, best_mae, best_model_cls = [], None, float("inf"), None
         for name, model in candidates.items():
             model.fit(X_train, y_train)
             preds = np.maximum(0, model.predict(X_test))
             mae = float(mean_absolute_error(y_test, preds))
             rmse = float(np.sqrt(mean_squared_error(y_test, preds)))
-            actual_sum = float(y_test.sum())
-            pred_sum = float(preds.sum())
-            agg_mape = abs(actual_sum - pred_sum) / max(1.0, actual_sum) * 100.0
-
-            benchmark.append({
-                "model": name,
-                "daily_mae": round(mae, 2),
-                "daily_rmse": round(rmse, 2),
-                "horizon_total_error_pct": round(agg_mape, 2),
-            })
+            agg_mape = abs(float(y_test.sum()) - float(preds.sum())) / max(1.0, float(y_test.sum())) * 100.0
+            benchmark.append({"model": name, "daily_mae": round(mae, 2), "daily_rmse": round(rmse, 2), "horizon_total_error_pct": round(agg_mape, 2)})
             if mae < best_mae:
-                best_mae = mae
-                best_name = name
-                best_model_cls = model
+                best_mae, best_name, best_model_cls = mae, name, model
 
         best_model_cls.fit(feat_df[feature_cols], feat_df["total_revenue"])
-
-        last_dt = daily["date_dt"].max()
-        if last_dt.month == 12:
-            next_month_start = pd.Timestamp(year=last_dt.year + 1, month=1, day=1)
-        else:
-            next_month_start = pd.Timestamp(year=last_dt.year, month=last_dt.month + 1, day=1)
-
-        if next_month_start.month == 12:
-            next_month_end = pd.Timestamp(year=next_month_start.year + 1, month=1, day=1) - pd.Timedelta(days=1)
-        else:
-            next_month_end = pd.Timestamp(year=next_month_start.year, month=next_month_start.month + 1, day=1) - pd.Timedelta(days=1)
 
         history = daily[["date_dt", "total_revenue"]].copy().sort_values("date_dt").reset_index(drop=True)
         forecast_rows = []
@@ -511,21 +498,13 @@ class GopaGymAnalyticsEngine:
         while cur_dt <= next_month_end:
             idx_t = len(history)
             rev_vals = history["total_revenue"].values
-            dow = cur_dt.dayofweek
-            dom = cur_dt.day
-            mnum = cur_dt.month
-
+            dow, dom, mnum = cur_dt.dayofweek, cur_dt.day, cur_dt.month
             row_feat = pd.DataFrame([{
-                "dow": dow,
-                "day_of_month": dom,
-                "month_num": mnum,
-                "is_weekend": int(dow >= 5),
-                "is_payday_window": int((dom <= 5) or (dom >= 25)),
+                "dow": dow, "day_of_month": dom, "month_num": mnum,
+                "is_weekend": int(dow >= 5), "is_payday_window": int((dom <= 5) or (dom >= 25)),
                 "trend_idx": idx_t,
-                "dow_sin": np.sin(2 * np.pi * dow / 7.0),
-                "dow_cos": np.cos(2 * np.pi * dow / 7.0),
-                "month_sin": np.sin(2 * np.pi * mnum / 12.0),
-                "month_cos": np.cos(2 * np.pi * mnum / 12.0),
+                "dow_sin": np.sin(2 * np.pi * dow / 7.0), "dow_cos": np.cos(2 * np.pi * dow / 7.0),
+                "month_sin": np.sin(2 * np.pi * mnum / 12.0), "month_cos": np.cos(2 * np.pi * mnum / 12.0),
                 "lag_1": rev_vals[-1],
                 "lag_7": rev_vals[-7] if len(rev_vals) >= 7 else rev_vals.mean(),
                 "lag_14": rev_vals[-14] if len(rev_vals) >= 14 else rev_vals.mean(),
@@ -534,10 +513,8 @@ class GopaGymAnalyticsEngine:
                 "rolling_std_7": float(np.std(rev_vals[-7:], ddof=1)) if len(rev_vals) >= 7 else 0.0,
                 "rolling_mean_30": float(np.mean(rev_vals[-30:])),
             }])
-
             pred_val = max(0.0, float(best_model_cls.predict(row_feat[feature_cols])[0]))
             history = pd.concat([history, pd.DataFrame([{"date_dt": cur_dt, "total_revenue": pred_val}])], ignore_index=True)
-
             if cur_dt >= next_month_start:
                 forecast_rows.append({"date": cur_dt.strftime("%Y-%m-%d"), "predicted_revenue": int(round(pred_val))})
             cur_dt += pd.Timedelta(days=1)
@@ -563,22 +540,18 @@ class GopaGymAnalyticsEngine:
             with open(self.output_path, "r", encoding="utf-8") as f:
                 return json.load(f)
 
-        tables = self.load_tables()
+        tables = self.load_tables_from_csv()
         daily = self.build_daily_revenue_series(tables)
-        bi_payload = self.compute_business_intelligence(tables, daily)
-        ml_payload = self.train_and_forecast_next_month(daily)
-
         payload = {
-            "schema_version": "gopa-gym-bi-ml-v1.2-backfill-aware",
+            "schema_version": "gopa-gym-bi-ml-v1.3-supabase-ready",
+            "source": "Local CSV",
             "updated_at": datetime.now(WITA_OFFSET).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
             "data_fingerprint_sha256": fp,
-            "business_intelligence": bi_payload,
-            "ml_forecast": ml_payload,
+            "business_intelligence": self.compute_business_intelligence(tables, daily),
+            "ml_forecast": self.train_and_forecast_next_month(daily),
         }
-
         with open(self.output_path, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2, ensure_ascii=False)
-
         self.last_fingerprint = fp
         return payload
 
@@ -588,117 +561,58 @@ class GopaGymAnalyticsEngine:
             while True:
                 fp = self.compute_data_fingerprint()
                 if fp != self.last_fingerprint:
-                    print(f"[{datetime.now(WITA_OFFSET).strftime('%H:%M:%S WITA')}] Perubahan data terdeteksi! Memperbarui BI & ML...")
                     res = self.run(force=True)
-                    pred = res["ml_forecast"]["predicted_next_month_revenue"]
-                    tmonth = res["ml_forecast"]["target_month"]
-                    n_prod = res["business_intelligence"]["kpi_summary"]["active_goods_catalog_count"]
-                    print(f"  -> Selesai! Produk aktif: {n_prod} | Prediksi {tmonth}: Rp {pred:,.0f} | Output: {self.output_path}")
+                    print(f"[{datetime.now(WITA_OFFSET).strftime('%H:%M:%S WITA')}] Updated! Prediksi {res['ml_forecast']['target_month']}: Rp {res['ml_forecast']['predicted_next_month_revenue']:,.0f}")
                 time.sleep(interval_seconds)
         except KeyboardInterrupt:
-            print("\n[WATCH] Dihentikan oleh pengguna.")
+            print("\n[WATCH] Dihentikan.")
 
-    def run_demo_update(self):
-        sim_dir = f"{self.data_dir}_demo_tmp"
-        sim_out = "demo_update_output.json"
-        if os.path.exists(sim_dir):
-            shutil.rmtree(sim_dir)
-        shutil.copytree(self.data_dir, sim_dir)
 
-        try:
-            sim_engine = GopaGymAnalyticsEngine(data_dir=sim_dir, output_path=sim_out)
-            before = sim_engine.run(force=True)
-            b_bi = before["business_intelligence"]
-            b_ml = before["ml_forecast"]
+def run_bi_pipeline(db_url: str | None = None, data_dir: str = "gopa_gym_data") -> dict:
+    """
+    Entrypoint utama (meniru `run_full_pipeline` di `members-analytics/pipeline.py`).
+    - Jika `db_url` diisi: membaca langsung dari PostgreSQL Supabase.
+    - Jika `db_url` None: membaca dari folder CSV lokal (`data_dir`).
+    """
+    engine = GopaGymAnalyticsEngine(data_dir=data_dir)
+    if db_url:
+        tables = engine.load_tables_from_supabase(db_url)
+        source_label = "Supabase PostgreSQL (Live)"
+        fp = engine.compute_tables_fingerprint(tables)
+    else:
+        tables = engine.load_tables_from_csv()
+        source_label = "Local CSV"
+        fp = engine.compute_data_fingerprint()
 
-            print("=== [DEMO-UPDATE] SEBELUM PENAMBAHAN PRODUK & TRANSAKSI BARU ===")
-            print(f"  Jumlah Produk Goods : {b_bi['kpi_summary']['active_goods_catalog_count']} item")
-            print(f"  Total Pendapatan    : Rp {b_bi['kpi_summary']['total_revenue_all_time']:,.0f}")
-            print(f"  Prediksi {b_ml['target_month']}    : Rp {b_ml['predicted_next_month_revenue']:,.0f}")
-
-            df_prod = pd.read_csv(os.path.join(sim_dir, "products.csv"))
-            df_sales = pd.read_csv(os.path.join(sim_dir, "sales.csv"))
-            df_items = pd.read_csv(os.path.join(sim_dir, "sale_items.csv"))
-            df_users = pd.read_csv(os.path.join(sim_dir, "users.csv"))
-
-            now_iso = datetime(2026, 12, 16, 18, 30, tzinfo=WITA_OFFSET).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-            new_p1_id = str(uuid.uuid4())
-            new_p2_id = str(uuid.uuid4())
-
-            new_products = pd.DataFrame([
-                {
-                    "id": new_p1_id, "name": "Whey Isolate Pro (Baru)", "kind": "goods",
-                    "unit": "sachet", "price": 18000, "is_active": True,
-                    "created_at": now_iso, "updated_at": now_iso,
-                },
-                {
-                    "id": new_p2_id, "name": "Air Mineral Le Minerale 600ml", "kind": "goods",
-                    "unit": "botol", "price": 6000, "is_active": True,
-                    "created_at": now_iso, "updated_at": now_iso,
-                },
-            ])
-            pd.concat([df_prod, new_products], ignore_index=True).to_csv(os.path.join(sim_dir, "products.csv"), index=False)
-
-            sale_id = str(uuid.uuid4())
-            admin_id = df_users.iloc[0]["id"]
-            new_sale = pd.DataFrame([{
-                "id": sale_id, "total": (18000 * 40) + (6000 * 50), "method": "qris",
-                "sold_at": now_iso, "recorded_by": admin_id,
-                "note": "Demo penjualan produk baru", "voided_at": None, "voided_by": None, "void_reason": None,
-            }])
-            new_items = pd.DataFrame([
-                {"id": str(uuid.uuid4()), "sale_id": sale_id, "product_id": new_p1_id, "quantity": 40, "unit_price": 18000, "subtotal": 720000},
-                {"id": str(uuid.uuid4()), "sale_id": sale_id, "product_id": new_p2_id, "quantity": 50, "unit_price": 6000, "subtotal": 300000},
-            ])
-            pd.concat([df_sales, new_sale], ignore_index=True).to_csv(os.path.join(sim_dir, "sales.csv"), index=False)
-            pd.concat([df_items, new_items], ignore_index=True).to_csv(os.path.join(sim_dir, "sale_items.csv"), index=False)
-
-            after = sim_engine.run(force=False)
-            a_bi = after["business_intelligence"]
-            a_ml = after["ml_forecast"]
-
-            print("\n=== [DEMO-UPDATE] SESUDAH PRODUK BARU DITAMBAHKAN (AUTO-DETECTED) ===")
-            print(f"  Jumlah Produk Goods : {a_bi['kpi_summary']['active_goods_catalog_count']} item (+2 produk baru)")
-            print(f"  Total Pendapatan    : Rp {a_bi['kpi_summary']['total_revenue_all_time']:,.0f} (+Rp {a_bi['kpi_summary']['total_revenue_all_time'] - b_bi['kpi_summary']['total_revenue_all_time']:,.0f})")
-            print(f"  Prediksi {a_ml['target_month']}    : Rp {a_ml['predicted_next_month_revenue']:,.0f}")
-            print("  Produk baru langsung terbaca di Restock & Top Products:")
-            for p in a_bi["top_products_restock"]:
-                if p["name"] in ["Whey Isolate Pro (Baru)", "Air Mineral Le Minerale 600ml"]:
-                    print(f"    - {p['name']} (Rp {p['price']:,}/{p['unit']}) | Terjual 30h: {p['qty_last_30d']} | Status: {p['restock_priority']}")
-        finally:
-            if os.path.exists(sim_dir):
-                shutil.rmtree(sim_dir)
-            if os.path.exists(sim_out):
-                os.remove(sim_out)
+    daily = engine.build_daily_revenue_series(tables)
+    return {
+        "schema_version": "gopa-gym-bi-ml-v1.3-supabase-ready",
+        "source": source_label,
+        "updated_at": datetime.now(WITA_OFFSET).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "data_fingerprint_sha256": fp,
+        "business_intelligence": engine.compute_business_intelligence(tables, daily),
+        "ml_forecast": engine.train_and_forecast_next_month(daily),
+    }
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Gopa Gym BI & ML Dynamic Auto-Update Pipeline")
+    parser = argparse.ArgumentParser(description="Gopa Gym BI & ML Pipeline (Supabase & Local CSV)")
     parser.add_argument("--data-dir", default="gopa_gym_data", help="Folder berisi 9 file CSV tabel Gopa Gym")
     parser.add_argument("--output", default="bi_dashboard_output.json", help="Path output JSON payload")
-    parser.add_argument("--watch", action="store_true", help="Aktifkan mode pantau otomatis saat data diupdate")
-    parser.add_argument("--interval", type=int, default=5, help="Interval pengecekan dalam detik (untuk --watch)")
-    parser.add_argument("--demo-update", action="store_true", help="Jalankan simulasi tambah produk baru & auto-update")
+    parser.add_argument("--watch", action="store_true", help="Mode pantau otomatis untuk CSV lokal")
+    parser.add_argument("--interval", type=int, default=5, help="Interval pengecekan detik (untuk --watch)")
     args = parser.parse_args()
 
     engine = GopaGymAnalyticsEngine(data_dir=args.data_dir, output_path=args.output)
-    if args.demo_update:
-        engine.run_demo_update()
-    elif args.watch:
+    if args.watch:
         engine.watch(interval_seconds=args.interval)
     else:
         payload = engine.run(force=True)
-        bi = payload["business_intelligence"]
-        ml = payload["ml_forecast"]
+        bi, ml = payload["business_intelligence"], payload["ml_forecast"]
         print("=== GOPA GYM BI & ML PIPELINE SELESAI ===")
-        print(f"Tanggal Referensi  : {bi['reference_date_wita']} (WITA)")
-        print(f"Produk Aktif Goods : {bi['kpi_summary']['active_goods_catalog_count']} item")
         print(f"Total Pendapatan   : Rp {bi['kpi_summary']['total_revenue_all_time']:,.0f}")
-        print(f"Member Baru / Perpanjang (All-Time, incl. backfill): {bi['kpi_summary']['total_new_members_all_time']} baru / {bi['kpi_summary']['total_renewals_all_time']} perpanjang (dari buku: {bi['kpi_summary']['total_backfill_entries_included']})")
-        print(f"Member Aktif       : {bi['kpi_summary']['active_members_count']} orang")
-        print(f"Golden Hour        : Hari {bi['golden_hour']['peak_day']} | {bi['golden_hour']['peak_hour_wita']}")
-        print(f"Model ML Terbaik   : {ml['best_model']}")
-        print(f"Prediksi {ml['target_month']}   : Rp {ml['predicted_next_month_revenue']:,.0f}")
+        print(f"Golden Hour        : {bi['golden_hour']['peak_day']} | {bi['golden_hour']['peak_hour_wita']}")
+        print(f"Prediksi {ml['target_month']}   : Rp {ml['predicted_next_month_revenue']:,.0f} ({ml['best_model']})")
         print(f"Output JSON        : {args.output}")
 
 
