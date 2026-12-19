@@ -3,6 +3,7 @@ import { useStore } from '../../lib/store';
 import { addDays, downloadCsv, fmtDate, fmtRp, isMemberActive, PAYMENT_METHOD_LABEL, today } from '../../lib/utils';
 import { IconFilter } from '../../components/icons';
 import { Button, Card, Stat, TabPanel, Tabs } from '../../components/ui';
+import BusinessIntelligence from '../../components/BusinessIntelligence'
 
 const MemberAnalytics = lazy(() => import('../../components/MemberAnalytics'));
 
@@ -98,6 +99,8 @@ export default function Analytics() {
       <Tabs tabs={TABS} value={tab} onChange={setTab} label="Bagian analisis" />
 
       <TabPanel id="bi" active={tab === 'bi'} className="mt-6">
+        <BusinessIntelligence />
+        
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <div className="relative" ref={periodRef}>
             <button

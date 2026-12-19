@@ -14,7 +14,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 | Money | Integer rupiah, for example `100000`. |
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
-| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list and the chatbot. Only `admin` accounts can use them, except [`GET /me`](#members-own-data-built), which is only for `member` accounts. |
+| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list, a member's photo and the chatbot. Only `admin` accounts can use them, except [`GET /me` and `PUT /me/password`](#members-own-data-built), which are only for `member` accounts. |
 
 ### Response shapes
 
@@ -55,11 +55,11 @@ Response `data`:
 
 - `200`, message `Login berhasil`. The token lasts one day. Send it as `Authorization: Bearer <token>`.
 - The server takes the recorder from the token, so no body has a `staffId`.
-- On every endpoint except health, login, the package list and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
+- On every endpoint except health, login, the package list, a member's photo and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
 - A `member` account gets `403` `Akses hanya untuk admin` on those endpoints, and reads its own data from [`GET /me`](#members-own-data-built).
-- `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built).
+- `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built), or added later to an existing member with `PUT /members/:id`.
 - Letter case and spaces around `email` are ignored.
-- `401` `Email atau password salah` for an unknown email, a wrong password or a deactivated account. All three get the same message, so it does not show which emails exist. `400` for an empty field.
+- `401` `Email atau password salah` for an unknown email, a wrong password or a deactivated account or member. All three get the same message, so it does not show which emails exist. `400` for an empty field.
 - The seeded admin is `admin@example.com`, with the password from `SEED_ADMIN_PASSWORD` in the backend `.env`.
 
 ## Packages (built)
@@ -108,6 +108,7 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
   "photoUrl": null,
   "joinedAt": "2026-11-28",
   "isActive": true,
+  "hasAccount": false,
   "membershipStatus": "active",
   "membershipEndDate": "2026-12-27",
   "createdAt": "timestamp"
@@ -118,8 +119,8 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 |---|---|---|---|
 | GET | `/members` | | `200` `data.members[]`. `?search=` matches name, code or phone. `?active=true` hides deactivated members |
 | GET | `/members/:id` | | `200` `data.member` |
-| POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `photoUrl?`, `email?`, `password?` | `201` `data.member` |
-| PUT | `/members/:id` | same as POST without `email` and `password`, plus `isActive?` | `200` `data.member` |
+| POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `email?`, `password?` | `201` `data.member` |
+| PUT | `/members/:id` | same as POST, plus `isActive?` | `200` `data.member` |
 | DELETE | `/members/:id` | | `200`, deactivates the member |
 
 Rules:
@@ -127,9 +128,28 @@ Rules:
 - `phone` and `address` are required (the gym's SOP). `phone` is 8 to 20 digits, spaces, `+` or `-`. `birthDate` and `joinedAt` are `YYYY-MM-DD`, `joinedAt` defaults to today.
 - `memberCode` is made by the server: the next number after the highest code, for example `GPA-0006`.
 - `qrToken` is made by the server and cannot be set. The member's QR holds `memberCode|qrToken`, for example `GPA-0001|A360086B`.
+- `photoUrl` is set by the server when a photo is uploaded, see [Member Photo](#member-photo-built). POST and PUT ignore it.
 - `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period that is not voided.
 - DELETE never removes the row, because payments and check-ins still point to it. `PUT` with `isActive: true` brings the member back.
-- `email` and `password` on POST make the member's login account, with the role `member`. Both are optional, but must be sent together (`400` `Email dan password harus diisi bersamaan`). `email` must be a valid email that no other account uses (`400` `Email sudah digunakan akun lain`), and `password` needs at least 8 characters. Leave both out for a member without an account. PUT cannot change them yet.
+- `email` and `password` make the member's login account, with the role `member`. Both are optional, but must be sent together (`400` `Email dan password harus diisi bersamaan`). `email` must be a valid email that no other account uses (`400` `Email sudah digunakan akun lain`), and `password` needs at least 8 characters. Leave both out for a member without an account.
+- On PUT, `email` and `password` give an account to a member who has none yet, for example one registered before member accounts existed. A member who already has an account gets `400` `Member sudah memiliki akun login`, because PUT never changes an existing account. `hasAccount` shows which members have one.
+
+## Member Photo (built)
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| PUT | `/members/:id/photo` | `photo` | `200` `data.photoUrl`, message `Foto berhasil disimpan` |
+| GET | `/members/:id/photo` | | `200`, the image itself instead of JSON |
+| DELETE | `/members/:id/photo` | | `200`, message `Foto berhasil dihapus` |
+
+Rules:
+
+- `photo` is a data URL of a JPG, PNG or WEBP image of at most 500 KB, for example `data:image/jpeg;base64,/9j/4AAQ...`. A new upload replaces the old photo.
+- `photoUrl` is a path such as `/api/v1/members/<id>/photo?v=1797516744225`, the same one the member object returns. `v` changes on every upload, so the browser does not show an old photo from its cache.
+- The path has no host. Put the API host in front of it when the frontend runs on another host, as in local development.
+- `GET` works without a token, because an `<img>` tag cannot send one. `PUT` and `DELETE` need an admin token.
+- `400` `Foto harus berupa gambar JPG, PNG, atau WEBP` for another format, and `400` `Ukuran foto maksimal 500 KB` for a bigger photo. A body over 1 MB gets `413` `Ukuran body terlalu besar`.
+- `404` `Member tidak ditemukan` on PUT and DELETE for an unknown member, and `404` `Foto tidak ditemukan` on GET and DELETE when the member has no photo.
 
 ## Member's Own Data (built)
 
@@ -149,6 +169,18 @@ Response `data`:
 - `memberships` are full [Membership objects](#memberships-built), newest first. Voided periods are left out.
 - `lastCheckin` is `null` before the member's first check-in.
 - An admin token gets `403` `Akses hanya untuk member`.
+- A member who is deactivated while logged in gets `401` `Sesi login tidak valid, silakan login ulang`. Login refuses them until an admin brings the member back.
+
+### Change password: `PUT /me/password`
+
+```json
+{ "currentPassword": "rahasia-lama", "newPassword": "rahasia-baru" }
+```
+
+- `200`, message `Password berhasil diubah`. The current token keeps working, and the next login needs the new password.
+- `newPassword` needs at least 8 characters.
+- `400` `Password saat ini salah` when `currentPassword` is wrong. It is `400`, not `401`, so the member is not logged out.
+- An admin token gets `403` and a deactivated member gets `401`, the same as `GET /me`.
 
 ## Memberships (built)
 
@@ -501,7 +533,7 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 
 ## Chatbot (built)
 
-`POST /chat`, without a token, because visitors of the landing page use the chatbot too. The backend passes the message on to the chatbot API (`chatbot/chatbot_api.py`), saves the question and the answer in `chat_logs`, and returns the chatbot's answer.
+`POST /chat`, without a token, because visitors of the landing page use the chatbot too. The backend passes the message on to the chatbot API (`chatbot/chatbot_api.py`, `127.0.0.1:8000` locally or `/chatbot/` behind Nginx), saves the question and the answer in `chat_logs`, and returns the chatbot's answer.
 
 ```json
 { "message": "Gopa Gym buka jam berapa?", "session_id": "3f2b9c..." }
@@ -514,9 +546,14 @@ Response, exactly as the chatbot API sends it, without `status` and `data`, so t
 ```
 
 - `message` is required, up to 500 characters, otherwise `400`.
-- Leave `session_id` out on the first message, then send the one from the last answer, so the chatbot keeps the conversation going. A session ends after 30 minutes without messages.
+- `session_id` is optional (up to 64 characters). Leave it out on the first message; the chatbot returns a new 32-char hex `session_id`, which the client sends back on later turns. Sessions live in memory on a single worker with a 30-minute idle TTL; an unknown or expired `session_id` starts a fresh session.
+- `confidence` is `0.0` to `1.0` from IndoBERT (`1.0` during `minta_rekomendasi` slot-filling or when a medical guardrail matches). Below `0.5`, the chatbot asks for clarification instead of guessing.
+- `intent` is one of 14 labels: `sapaan`, `info_harga_paket`, `info_lokasi_jam_buka`, `info_fasilitas`, `info_suplemen`, `info_member_wanita`, `jam_ramai`, `daftar_member`, `perpanjang_member`, `cek_membership`, `minta_rekomendasi`, `tanya_diet_kesehatan`, `keluhan`, `di_luar_topik`.
+- `minta_rekomendasi` starts a 6-slot recommendation flow in the session (height, weight, age, sessions/week, goal, injury state; reply `batal`/`cancel`/`keluar` to abort), ending when Gemini builds the program plan.
+- `di_luar_topik` returns a polite refusal template; medical/injury questions hit a safety template (`tanya_diet_kesehatan`) instead of calling Gemini.
 - The field names come from the chatbot API, so they are snake_case, unlike the rest of this contract.
 - `503` `Chatbot sedang tidak dapat dihubungi` when the chatbot API is down or answers with an error, for example when Gemini is unavailable. Nothing is saved, and the frontend answers from its own keyword list.
+- Direct service endpoints (documented in [`chatbot/README.md`](../chatbot/README.md)): `GET /chatbot/health` → `{"status":"ok"}` and `POST /chatbot/chat` (Swagger UI at `/docs` locally).
 
 ## Cashier and Recap (planned)
 

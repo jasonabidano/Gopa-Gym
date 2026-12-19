@@ -69,6 +69,8 @@ The seed adds an admin account (`admin@example.com`), the gym's only package (mo
 
 `chat_logs` keeps every question the chatbot answered through `POST /chat`, with the intent and confidence from the chatbot's model.
 
+`member_photos` keeps each member's photo, at most 500 KB, inside the database, so the app needs no separate file storage.
+
 ### Changing the schema
 
 Never run `npx prisma migrate dev` on the shared database. When it finds a difference between the database and the migration files, it asks to reset the database, which deletes all data. Make a migration this way instead:
@@ -113,6 +115,7 @@ src/
 │   ├── members.routes.js
 │   ├── memberships.routes.js
 │   ├── packages.routes.js
+│   ├── photos.routes.js
 │   ├── products.routes.js
 │   ├── reports.routes.js
 │   ├── sales.routes.js
@@ -152,6 +155,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/health` | Check that the server is running |
 | POST | `/api/v1/auth/login` | Log in with `email` and `password`. Returns an access token valid for one day and the user |
 | GET | `/api/v1/me` | The logged-in member's own profile, membership history and last check-in. Member accounts only |
+| PUT | `/api/v1/me/password` | Change the logged-in member's password. Send `currentPassword` and `newPassword` (at least 8 characters). Member accounts only |
 | GET | `/api/v1/packages` | List all packages. Add `?active=true` to list only packages on sale |
 | GET | `/api/v1/packages/:id` | Get one package |
 | POST | `/api/v1/packages` | Create a package: `name`, `durationDays`, `price`, optional `description` |
@@ -159,9 +163,12 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | DELETE | `/api/v1/packages/:id` | Delete a package for good. A package that a membership uses is refused, so deactivate it with PUT `isActive: false` instead |
 | GET | `/api/v1/members` | List members. `?search=` for name, code or phone, `?active=true` for active ones |
 | GET | `/api/v1/members/:id` | Get one member with their membership status |
-| POST | `/api/v1/members` | Add a member: `fullName`, `phone`, `address`, optional `gender`, `birthDate`, `joinedAt`, `photoUrl`, and an optional `email` with `password` for the member's login account |
-| PUT | `/api/v1/members/:id` | Edit a member, plus optional `isActive` |
+| POST | `/api/v1/members` | Add a member: `fullName`, `phone`, `address`, optional `gender`, `birthDate`, `joinedAt`, and an optional `email` with `password` for the member's login account |
+| PUT | `/api/v1/members/:id` | Edit a member, plus optional `isActive`. An optional `email` with `password` gives a member who has no account yet their login account |
 | DELETE | `/api/v1/members/:id` | Deactivate a member (kept for payment and check-in history) |
+| PUT | `/api/v1/members/:id/photo` | Upload or replace a member's photo: `photo`, a JPG, PNG or WEBP data URL of at most 500 KB |
+| GET | `/api/v1/members/:id/photo` | The member's photo as an image, for `<img>` tags |
+| DELETE | `/api/v1/members/:id/photo` | Delete a member's photo |
 | POST | `/api/v1/memberships` | Activate or renew a membership, saved with its payment. A start date before today marks old data from the paper log |
 | POST | `/api/v1/memberships/:id/void` | Void the member's latest period with a `reason`. The period is kept and marked as voided |
 | GET | `/api/v1/members/:id/memberships` | Membership history of a member, newest first |
@@ -184,7 +191,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/reports/yearly` | Recap of one year in the same shape as the daily recap, plus one row per month up to this month. `?year=YYYY`, default this year |
 | POST | `/api/v1/chat` | Ask the chatbot: `message`, optional `session_id`. The question and the answer are saved in `chat_logs` |
 
-Every endpoint except health, login, the package list (`GET /packages`, shown on the landing page) and the chatbot (`POST /chat`) needs the token from login as `Authorization: Bearer <accessToken>`. Only admin accounts can use them, except `GET /me`, which is only for member accounts.
+Every endpoint except health, login, the package list (`GET /packages`, shown on the landing page), a member's photo (`GET /members/:id/photo`, since an `<img>` tag cannot send a token) and the chatbot (`POST /chat`) needs the token from login as `Authorization: Bearer <accessToken>`. Only admin accounts can use them, except `GET /me` and `PUT /me/password`, which are only for member accounts.
 
 ## Testing with Postman
 
@@ -192,9 +199,9 @@ Import `postman/gopa-gym.postman_collection.json` into Postman. The collection h
 
 Before logging in, fill in the `adminPassword` variable with the admin password, and replace `admin@example.com` in the body of "Login admin (berhasil)" with the admin's email. Both are shared privately, so never commit the collection with either of them in it.
 
-Run the folders in order, or run the whole collection with the Collection Runner. Login saves `accessToken`, which the collection sends with every request, so log in first. The create requests save the IDs they get back (`packageId`, `memberId`, `membershipId`, `checkinId`, `productId`, `saleId`) for the requests after them.
+Run the folders in order, or run the whole collection with the Collection Runner. Login saves `accessToken`, which the collection sends with every request, so log in first. The create requests save the IDs they get back (`packageId`, `memberId`, `membershipId`, `checkinId`, `productId`, `saleId`) for the requests after them. The test member also gets a login account with a new email and password on every run, and "Login member (berhasil)" saves `memberToken` for the member's own requests. "Ganti password member (berhasil)" then gives the member a new password, which the later logins use. "Tambah member tanpa akun (berhasil)" adds a second test member without an account and saves `oldMemberId`, and "Tambah akun ke member lama (berhasil)" then gives that member an account through `PUT /members/:id`. The last folder deactivates both test members.
 
-The collection writes to the shared database. It adds a package `Tes Paket`, a member `Tes Member` with a membership and a check-in, a product `Tes Produk` with one sale, and one chatbot question in `chat_logs`. The chatbot request needs the chatbot API running at `CHATBOT_URL`. The requests delete the check-in, cancel the membership and the sale, and deactivate the member, the package and the product, but these rows still stay in the database, and the test member takes up a member code. Delete them with `npx prisma studio` after testing, in this order: the payment and the sale items, then the membership and the sale, then the member, the package and the product.
+The collection writes to the shared database. It adds a package `Tes Paket`, a member `Tes Member` with a photo and a login account, a second member `Tes Member Lama` with a login account, a membership and a check-in, a product `Tes Produk` with one sale, and one chatbot question in `chat_logs`. The chatbot request needs the chatbot API running at `CHATBOT_URL`. The requests delete the photo and the check-in, cancel the membership and the sale, and deactivate both members, the package and the product, but these rows still stay in the database, and the test members take up member codes. Delete them with `npx prisma studio` after testing, in this order: the payment and the sale items, then the membership and the sale, then the members, then their accounts in `users`, then the package and the product.
 
 ## Linting
 

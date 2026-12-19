@@ -351,7 +351,7 @@ export function Tabs({ tabs, value, onChange, label = 'Bagian halaman', classNam
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`flex gap-1 overflow-x-auto border-b border-border ${className}`}
+      className={`flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {tabs.map((tab) => {
         const selected = tab.key === value;
@@ -365,7 +365,7 @@ export function Tabs({ tabs, value, onChange, label = 'Bagian halaman', classNam
             aria-controls={`panel-${tab.key}`}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.key)}
-            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-3 font-condensed text-sm font-bold uppercase tracking-[0.09em] transition ${
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-3 font-condensed text-xs font-bold uppercase tracking-[0.09em] transition sm:px-4 sm:text-sm ${
               selected ? 'border-lime text-lime' : 'border-transparent text-muted hover:text-text'
             }`}
           >

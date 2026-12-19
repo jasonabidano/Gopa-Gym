@@ -13,7 +13,14 @@
     { "key": "membershipId", "value": "" },
     { "key": "checkinId", "value": "" },
     { "key": "productId", "value": "" },
-    { "key": "saleId", "value": "" }
+    { "key": "saleId", "value": "" },
+    { "key": "memberEmail", "value": "" },
+    { "key": "memberPassword", "value": "" },
+    { "key": "memberToken", "value": "" },
+    { "key": "memberNewPassword", "value": "" },
+    { "key": "oldMemberId", "value": "" },
+    { "key": "oldMemberEmail", "value": "" },
+    { "key": "oldMemberPassword", "value": "" }
   ],
   "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
   "item": [
@@ -137,12 +144,69 @@
         },
         {
           "name": "Tambah member (berhasil)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201))", "pm.collectionVariables.set('memberId', pm.response.json().data.member.id)"] } }],
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["// Akun tes dibikin baru tiap run, soalnya email gak boleh dipakai dua kali", "pm.collectionVariables.set('memberEmail', `tes.member.${Date.now()}@example.com`)", "pm.collectionVariables.set('memberPassword', `tes-${Date.now()}`)"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201))", "pm.collectionVariables.set('memberId', pm.response.json().data.member.id)"] } }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member\",\n  \"phone\": \"081299999999\",\n  \"address\": \"Alamat Tes\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member\",\n  \"phone\": \"081299999999\",\n  \"address\": \"Alamat Tes\",\n  \"email\": \"{{memberEmail}}\",\n  \"password\": \"{{memberPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/members", "host": ["{{apiHost}}"], "path": ["api", "v1", "members"] }
+          }
+        },
+        {
+          "name": "Login member (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.test('Role member', () => pm.expect(pm.response.json().data.user.role).to.eql('member'))", "pm.collectionVariables.set('memberToken', pm.response.json().data.accessToken)"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{memberEmail}}\",\n  \"password\": \"{{memberPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/auth/login", "host": ["{{apiHost}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Data member sendiri (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.test('Data member yang login', () => pm.expect(pm.response.json().data.member.id).to.eql(pm.collectionVariables.get('memberId')))"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/me", "host": ["{{apiHost}}"], "path": ["api", "v1", "me"] }
+          }
+        },
+        {
+          "name": "Ganti password member (password lama salah)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan password salah', () => pm.expect(pm.response.json().message).to.eql('Password saat ini salah'))"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"bukan-password-ini\",\n  \"newPassword\": \"password-baru-tes\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/me/password", "host": ["{{apiHost}}"], "path": ["api", "v1", "me", "password"] }
+          }
+        },
+        {
+          "name": "Ganti password member (berhasil)",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('memberNewPassword', `baru-${Date.now()}`)"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.collectionVariables.set('memberPassword', pm.collectionVariables.get('memberNewPassword'))"] } }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"{{memberPassword}}\",\n  \"newPassword\": \"{{memberNewPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/me/password", "host": ["{{apiHost}}"], "path": ["api", "v1", "me", "password"] }
+          }
+        },
+        {
+          "name": "Login member password baru (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.test('Role member', () => pm.expect(pm.response.json().data.user.role).to.eql('member'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{memberEmail}}\",\n  \"password\": \"{{memberPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/auth/login", "host": ["{{apiHost}}"], "path": ["api", "v1", "auth", "login"] }
           }
         },
         {
@@ -171,6 +235,86 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member\",\n  \"phone\": \"081299999999\",\n  \"address\": \"Alamat Tes Baru\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}"] }
+          }
+        },
+        {
+          "name": "Tambah member tanpa akun (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201))", "pm.test('Belum punya akun', () => pm.expect(pm.response.json().data.member.hasAccount).to.eql(false))", "pm.collectionVariables.set('oldMemberId', pm.response.json().data.member.id)"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member Lama\",\n  \"phone\": \"081299999998\",\n  \"address\": \"Alamat Tes\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members", "host": ["{{apiHost}}"], "path": ["api", "v1", "members"] }
+          }
+        },
+        {
+          "name": "Tambah akun ke member lama (berhasil)",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('oldMemberEmail', `tes.member.lama.${Date.now()}@example.com`)", "pm.collectionVariables.set('oldMemberPassword', `tes-${Date.now()}`)"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.test('Sudah punya akun', () => pm.expect(pm.response.json().data.member.hasAccount).to.eql(true))"] } }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member Lama\",\n  \"phone\": \"081299999998\",\n  \"address\": \"Alamat Tes\",\n  \"email\": \"{{oldMemberEmail}}\",\n  \"password\": \"{{oldMemberPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{oldMemberId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{oldMemberId}}"] }
+          }
+        },
+        {
+          "name": "Login member lama (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.test('Akun milik member lama', () => pm.expect(pm.response.json().data.user.memberId).to.eql(pm.collectionVariables.get('oldMemberId')))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{oldMemberEmail}}\",\n  \"password\": \"{{oldMemberPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/auth/login", "host": ["{{apiHost}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Tambah akun ke member yang sudah punya akun (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan akun sudah ada', () => pm.expect(pm.response.json().message).to.eql('Member sudah memiliki akun login'))"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member Lama\",\n  \"phone\": \"081299999998\",\n  \"address\": \"Alamat Tes\",\n  \"email\": \"{{oldMemberEmail}}\",\n  \"password\": \"{{oldMemberPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{oldMemberId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{oldMemberId}}"] }
+          }
+        },
+        {
+          "name": "Upload foto member (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"photo\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/photo", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "photo"] }
+          }
+        },
+        {
+          "name": "Upload foto format GIF (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Foto harus berupa gambar JPG, PNG, atau WEBP'))"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"photo\": \"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/photo", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "photo"] }
+          }
+        },
+        {
+          "name": "Lihat foto tanpa login (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.test('Isinya gambar PNG', () => pm.expect(pm.response.headers.get('Content-Type')).to.eql('image/png'))"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/photo", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "photo"] }
+          }
+        },
+        {
+          "name": "Hapus foto member",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/photo", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "photo"] }
           }
         }
       ]
@@ -493,6 +637,33 @@
           "request": {
             "method": "GET",
             "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/memberships", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "memberships"] }
+          }
+        },
+        {
+          "name": "Login member nonaktif (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401))", "pm.test('Pesan login gagal', () => pm.expect(pm.response.json().message).to.eql('Email atau password salah'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{memberEmail}}\",\n  \"password\": \"{{memberPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/auth/login", "host": ["{{apiHost}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Data member sendiri setelah nonaktif (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401))", "pm.test('Disuruh login ulang', () => pm.expect(pm.response.json().message).to.eql('Sesi login tidak valid, silakan login ulang'))"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/me", "host": ["{{apiHost}}"], "path": ["api", "v1", "me"] }
+          }
+        },
+        {
+          "name": "Nonaktifkan member lama tes",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{oldMemberId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{oldMemberId}}"] }
           }
         },
         {

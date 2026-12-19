@@ -74,7 +74,7 @@ const Notice = ({ className = 'text-muted', children }) => (
 
 const Skeleton = () => (
   <div className="space-y-4 animate-pulse" aria-busy="true">
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="h-24 rounded-[14px] border border-hairline bg-secondary" />
       ))}
@@ -87,7 +87,7 @@ const Skeleton = () => (
 const BarRow = memo(function BarRow({ label, value, max, suffix = '' }) {
   const width = max ? Math.round((num(value) / max) * 100) : 0;
   return (
-    <li className="grid grid-cols-[110px_1fr_auto] items-center gap-3 py-2 text-sm">
+    <li className="grid grid-cols-[84px_1fr_auto] items-center gap-2 py-2 text-sm sm:grid-cols-[110px_1fr_auto] sm:gap-3">
       <span className="truncate text-muted">{label}</span>
       <div className="h-2 overflow-hidden rounded-full bg-dim/[0.06]">
         <div className="h-full rounded-full bg-lime" style={{ width: `${width}%` }} />
@@ -150,7 +150,7 @@ const Pola = memo(function Pola({ items }) {
 
 const Kpis = memo(function Kpis({ kpi }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
       <Stat label="Member aktif" value={count(kpi.member_aktif_saat_ini)} />
       <Stat label="Member kedaluwarsa" value={count(kpi.member_kedaluwarsa)} />
       <Stat label="Total member unik" value={count(kpi.total_member_unik)} />
@@ -166,7 +166,7 @@ const Prediksi = memo(function Prediksi({ prediksi }) {
         <p className="micro">Prediksi bulan depan</p>
         {prediksi.target_bulan && <p className="text-xs text-muted">Target {prediksi.target_bulan}</p>}
       </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div>
           <p className="text-xs text-muted">Estimasi total member</p>
           <p className="font-display text-3xl text-lime">{count(prediksi.prediksi_total_member)}</p>
@@ -211,9 +211,9 @@ const Tren = memo(function Tren({ tren }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="micro">Tren bulanan: member baru vs perpanjang</p>
         {aktif && (
-          <div className="flex gap-2">
-            <Select value={tahunAktif} onChange={(v) => { setTahun(v); setBulan(''); }} options={yearOptions} className="w-28" />
-            <Select value={aktif.bulan} onChange={setBulan} options={monthOptions} className="w-40" />
+          <div className="flex w-full gap-2 sm:w-auto">
+            <Select value={tahunAktif} onChange={(v) => { setTahun(v); setBulan(''); }} options={yearOptions} className="w-28 shrink-0" />
+            <Select value={aktif.bulan} onChange={setBulan} options={monthOptions} className="min-w-0 flex-1 sm:w-40 sm:flex-none" />
           </div>
         )}
       </div>
@@ -241,7 +241,7 @@ const Prioritas = memo(function Prioritas({ prioritas }) {
       <p className="micro">Prioritas follow-up member</p>
       {prioritas.length ? (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted">
                 <th className="py-2 pr-4 font-semibold">Nama</th>

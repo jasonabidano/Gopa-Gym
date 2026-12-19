@@ -7,7 +7,8 @@ export const config = {
     lat: -8.4976668,
     lng: 115.5326976,
     email: env.VITE_GYM_EMAIL || 'hello@gopagym.id',
-    phone: env.VITE_GYM_PHONE || '+62 812 3456 7890',
+    phone: env.VITE_GYM_PHONE || '+62 853-3764-1263',
+    whatsapp: env.VITE_GYM_WHATSAPP || '6285337641263',
     hours: env.VITE_GYM_HOURS || '08.00 - 21.00 WITA',
   },
   // Alamat backend tanpa garis miring di akhir. Kosong = pakai data lokal (localStorage).
@@ -17,6 +18,10 @@ export const config = {
   maxPhotoKb: Number(env.VITE_MAX_PHOTO_KB) || 500,
   showDemoAccounts: env.VITE_SHOW_DEMO_ACCOUNTS !== 'false',
 };
+
+// Tautan WhatsApp ke admin gym dengan pesan yang sudah terisi.
+export const waLink = (text = '') =>
+  `https://wa.me/${config.gym.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 
 export const demoAccounts = [
   {

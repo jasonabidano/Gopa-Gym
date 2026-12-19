@@ -115,8 +115,31 @@ export function StoreProvider({ children }) {
       },
     );
 
+  // Akun member ditolak di endpoint admin, jadi datanya diambil dari GET /me
+  const refreshMe = async () => {
+    const packages = await backend.packages.list();
+    const me = await backend.me.get();
+    const memberId = me.member.id;
+    const attendance = [];
+    if (me.lastCheckin) {
+      const time = timeOf(me.lastCheckin.checkedInAt);
+      attendance.push({ id: 'terakhir', memberId, date: me.lastCheckin.checkinDate, time });
+    }
+    setData((d) => ({
+      ...d,
+      packages,
+      members: [fromApiMember(me.member)],
+      memberships: me.memberships.map((x) => fromApiMembership(x, memberId)),
+      attendance,
+    }));
+  };
+
   useEffect(() => {
     if (!isApiConfigured()) return;
+    if (session && session.role === 'member') {
+      refreshMe().catch((err) => console.error(err.message));
+      return;
+    }
     // Sebelum login cuma daftar paket yang boleh diambil, buat landing page
     if (session) {
       refreshAll().catch((err) => console.error(err.message));
@@ -160,6 +183,26 @@ export function StoreProvider({ children }) {
       logout() {
         tokenStore.clear();
         setSession(null);
+      },
+
+      // Ganti password member, lewat PUT /me/password kalau backend dipakai.
+      changePassword(currentPassword, newPassword) {
+        if (isApiConfigured()) {
+          return backend.me
+            .changePass({ currentPassword, newPassword })
+            .then(() => ({ ok: true }), (err) => ({ ok: false, msg: err.message }));
+        }
+        const email = (session?.email || '').toLowerCase();
+        const user = data.users.find((u) => u.email.toLowerCase() === email);
+        if (!user) return { ok: false, msg: 'Akun tidak ditemukan.' };
+        if (user.password !== currentPassword) return { ok: false, msg: 'Password saat ini salah.' };
+        setData((d) => ({
+          ...d,
+          users: d.users.map((u) =>
+            u.email.toLowerCase() === email ? { ...u, ['password']: newPassword } : u,
+          ),
+        }));
+        return { ok: true };
       },
 
       can(page) {

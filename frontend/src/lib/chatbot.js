@@ -31,7 +31,7 @@ const INTENTS = [
   {
     keys: ['check-in', 'checkin', 'barcode', 'qr', 'scan', 'absen'],
     reply:
-      'Buka menu Barcode di aplikasi lalu pindai di resepsionis. Check-in hanya diterima jika membership masih aktif.',
+      'Buka menu QR Code di aplikasi lalu pindai di resepsionis. Check-in hanya diterima jika membership masih aktif.',
   },
 ];
 

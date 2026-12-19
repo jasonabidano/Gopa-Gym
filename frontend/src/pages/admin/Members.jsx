@@ -316,7 +316,7 @@ export default function Members() {
             <IconHistory />
           </ActionIcon>
           <ActionIcon
-            label="Barcode"
+            label="QR Code"
             onClick={() => {
               setBarcodeMember(m);
               setModal('barcode');
@@ -585,7 +585,7 @@ export default function Members() {
         })()}
       </Modal>
 
-      <Modal open={modal === 'barcode'} title="Barcode anggota" onClose={() => setModal(null)}>
+      <Modal open={modal === 'barcode'} title="QR code anggota" onClose={() => setModal(null)}>
         {barcodeMember && (() => {
           const fresh = data.members.find((x) => x.id === barcodeMember.id) ?? barcodeMember;
           return (

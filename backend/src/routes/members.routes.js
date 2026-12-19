@@ -11,7 +11,7 @@ const router = express.Router()
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
 
-// Dipakai buat tambah dan edit, akun login cuma bisa dibikin pas tambah
+// Dipakai buat tambah dan edit
 const memberSchema = Joi.object({
   fullName: Joi.string().trim().max(100).required().label('Nama'),
   phone: Joi.string().trim().pattern(/^[0-9+\-\s]{8,20}$/).required().label('Nomor telepon')
@@ -20,16 +20,11 @@ const memberSchema = Joi.object({
   gender: Joi.string().valid('male', 'female').allow(null).label('Jenis kelamin'),
   birthDate: Joi.string().pattern(datePattern).allow(null).label('Tanggal lahir'),
   joinedAt: Joi.string().pattern(datePattern).label('Tanggal bergabung'),
-  photoUrl: Joi.string().trim().max(500).allow('', null).label('Foto'),
   isActive: Joi.boolean().label('Status aktif'),
+  // Akun login opsional, member tanpa akun tetap bisa check-in lewat petugas
+  email: Joi.string().trim().lowercase().email().max(255).label('Email'),
+  password: Joi.string().min(8).label('Password'),
 })
-
-// Akun login opsional, member tanpa akun tetap bisa check-in lewat petugas
-const createMemberSchema = memberSchema
-  .keys({
-    email: Joi.string().trim().lowercase().email().max(255).label('Email'),
-    password: Joi.string().min(8).label('Password'),
-  })
   .and('email', 'password')
   .messages({ 'object.and': 'Email dan password harus diisi bersamaan' })
 
@@ -52,10 +47,25 @@ const nextMemberCode = async () => {
   return `GPA-${String(number + 1).padStart(4, '0')}`
 }
 
+// Hasilnya nested create, jadi akun ikut kesimpan bareng data member
+const newMemberAccount = async (email, password, name) => {
+  const emailOwner = await prisma.user.findUnique({ where: { email } })
+  if (emailOwner) {
+    throw new ClientError('Email sudah digunakan akun lain')
+  }
+  return {
+    create: {
+      name,
+      email,
+      passwordHash: await bcrypt.hash(password, 10),
+      role: 'member',
+    },
+  }
+}
+
 // isActive dari form disimpan sebagai deletedAt
 const toData = (body) => {
   const { isActive, ...data } = body
-  data.photoUrl = data.photoUrl || null
   if (data.birthDate) data.birthDate = new Date(data.birthDate)
   if (data.joinedAt) data.joinedAt = new Date(data.joinedAt)
   if (isActive !== undefined) data.deletedAt = isActive ? null : new Date()
@@ -86,34 +96,35 @@ router.get('/:id', async (req, res) => {
   res.json({ status: 'success', data: { member: formatMember(member) } })
 })
 
-router.post('/', validateBody(createMemberSchema), async (req, res) => {
+router.post('/', validateBody(memberSchema), async (req, res) => {
   const { email, password, ...body } = req.body
   const data = toData(body)
   data.memberCode = await nextMemberCode()
   if (!data.joinedAt) data.joinedAt = todayWita()
 
   if (email) {
-    const emailOwner = await prisma.user.findUnique({ where: { email } })
-    if (emailOwner) {
-      throw new ClientError('Email sudah digunakan akun lain')
-    }
-    data.user = {
-      create: {
-        name: data.fullName,
-        email,
-        passwordHash: await bcrypt.hash(password, 10),
-        role: 'member',
-      },
-    }
+    data.user = await newMemberAccount(email, password, data.fullName)
   }
 
   const member = await prisma.member.create({ data, include: withLatestMembership })
   res.status(201).json({ status: 'success', message: 'Member berhasil ditambahkan', data: { member: formatMember(member) } })
 })
 
+// Member lama yang daftar sebelum ada akun login bisa dikasih akun lewat edit
 router.put('/:id', validateBody(memberSchema), async (req, res) => {
-  const { id } = await findMemberOrThrow(req.params.id)
-  const member = await prisma.member.update({ where: { id }, data: toData(req.body), include: withLatestMembership })
+  const { email, password, ...body } = req.body
+  const { id, userId } = await findMemberOrThrow(req.params.id)
+  const data = toData(body)
+
+  if (email) {
+    // Akun yang udah ada gak diganti lewat edit, biar login member gak berubah diam-diam
+    if (userId) {
+      throw new ClientError('Member sudah memiliki akun login')
+    }
+    data.user = await newMemberAccount(email, password, data.fullName)
+  }
+
+  const member = await prisma.member.update({ where: { id }, data, include: withLatestMembership })
   res.json({ status: 'success', message: 'Member berhasil diperbarui', data: { member: formatMember(member) } })
 })
 

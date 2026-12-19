@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store';
 import { isMemberActive } from '../lib/utils';
 import Chatbot from './Chatbot';
@@ -43,11 +43,6 @@ const ADMIN_TITLES = {
   '/admin/analytics': 'Analytics',
 };
 
-const linkCls = ({ isActive }) =>
-  `flex items-center rounded-xl px-4 py-2.5 text-sm font-medium transition ${
-    isActive ? 'bg-lime/10 text-lime' : 'text-muted hover:text-text'
-  }`;
-
 export function Brand({ className = 'h-12' }) {
   return <Logo variant="full" className={className} />;
 }
@@ -73,19 +68,24 @@ function useClockLine() {
   return line;
 }
 
+function initialsOf(name = '') {
+  return (
+    name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase() || 'M'
+  );
+}
+
 function Initials({ name = '', className = '' }) {
-  const letters = name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
   return (
     <span
       className={`flex shrink-0 items-center justify-center rounded-full bg-chip font-semibold text-text ${className}`}
     >
-      {letters}
+      {initialsOf(name)}
     </span>
   );
 }
@@ -163,7 +163,14 @@ export function AdminLayout() {
         }`}
       >
         <div className="px-6 pt-6">
-          <Brand className="h-11" />
+          <Link
+            to="/"
+            aria-label="Kembali ke halaman landing"
+            title="Kembali ke halaman landing"
+            className="inline-flex transition hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime rounded"
+          >
+            <Brand className="h-11" />
+          </Link>
         </div>
 
         <nav onClick={() => setNavOpen(false)} className="mt-10 flex-1 overflow-y-auto px-4">
@@ -304,37 +311,56 @@ export function AdminLayout() {
 export function MemberLayout() {
   const { session, logout } = useStore();
   const navigate = useNavigate();
+  const displayName = session?.name || 'Member';
+
+  const navCls = ({ isActive }) =>
+    `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+      isActive ? 'bg-lime/10 text-lime' : 'text-muted hover:text-text'
+    }`;
+
+  const doLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
     <div className="min-h-screen bg-base">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4">
-        <Brand />
-        <nav className="flex gap-2">
-          <NavLink to="/member" end className={linkCls}>
-            Dashboard
-          </NavLink>
-          <NavLink to="/member/barcode" className={linkCls}>
-            Barcode
-          </NavLink>
-        </nav>
-        <div className="flex items-center gap-4">
-          <span className="hidden text-sm text-muted sm:block">{session.name}</span>
-          <ThemeToggle />
-          <Button
-            variant="secondary"
-            className="h-9 px-4"
-            onClick={() => {
-              logout();
-              navigate('/login');
-            }}
+      <header className="sticky top-0 z-30 border-b border-border bg-base/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+          <Link
+            to="/"
+            aria-label="Kembali ke halaman landing"
+            className="rounded transition hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime"
           >
-            Logout
-          </Button>
+            <Brand className="h-9" />
+          </Link>
+
+          <nav
+            className="order-last flex basis-full items-center gap-1 border-t border-border pt-2 md:order-none md:basis-auto md:border-0 md:pt-0"
+            aria-label="Navigasi member"
+          >
+            <NavLink to="/member" end className={navCls}>
+              Dashboard
+            </NavLink>
+            <NavLink to="/member/barcode" className={navCls}>
+              QR Code
+            </NavLink>
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <span className="hidden text-sm text-muted md:inline">{displayName}</span>
+            <ThemeToggle className="!h-9 !w-9" />
+            <Button variant="secondary" size="sm" onClick={doLogout}>
+              Logout
+            </Button>
+          </div>
         </div>
       </header>
-      <main className="mx-auto max-w-4xl p-6 md:p-10">
+
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
+
       <Chatbot />
     </div>
   );

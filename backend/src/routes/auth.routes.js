@@ -19,11 +19,15 @@ router.post('/login', validateBody(loginSchema), async (req, res) => {
 
   const user = await prisma.user.findFirst({
     where: { email, isActive: true },
-    include: { member: { select: { id: true } } },
+    include: { member: { select: { id: true, deletedAt: true } } },
   })
 
   // Pesannya sama biar gak ketahuan email mana yang terdaftar
   if (!user) {
+    throw new ClientError('Email atau password salah', 401)
+  }
+  // Nonaktifin member cuma ngisi deletedAt, isActive di users gak ikut berubah
+  if (user.member && user.member.deletedAt) {
     throw new ClientError('Email atau password salah', 401)
   }
   const isPasswordMatch = await bcrypt.compare(password, user.passwordHash)

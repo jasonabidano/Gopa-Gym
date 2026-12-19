@@ -13,7 +13,8 @@ const corsOrigin = config.corsOrigins.length > 0 ? config.corsOrigins : '*'
 
 app.use(helmet())
 app.use(cors({ origin: corsOrigin }))
-app.use(express.json())
+// Foto member dikirim sebagai data URL, jadi batasnya dinaikin dari bawaan 100kb
+app.use(express.json({ limit: '1mb' }))
 
 app.use('/api/v1', routes)
 

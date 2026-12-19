@@ -65,7 +65,7 @@ Table members {
   gender gender_type [note: 'Untuk analisis demografi DS']
   birth_date date [note: 'Untuk analisis demografi DS']
   address text [not null, note: 'Wajib sesuai SOP Gopa Gym, birth_date tetap opsional']
-  photo_url text [note: 'Path file di Supabase Storage']
+  photo_url text [note: 'Link ke foto di member_photos, diganti tiap upload']
   joined_at date [not null, note: 'Tanggal pertama kali jadi member, bisa sebelum aplikasi ada']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
@@ -77,6 +77,14 @@ Table members {
   }
 
   Note: 'Data anggota. PJ: Gung Bram (CRUD, QR, pencarian), Putu Eka (upload foto).'
+}
+
+Table member_photos {
+  member_id uuid [pk, ref: - members.id]
+  mime_type varchar(20) [not null, note: 'image/jpeg, image/png, atau image/webp']
+  data bytea [not null, note: 'Isi file foto, maksimal 500 KB']
+
+  Note: 'Foto member, disimpan di database (bukan Supabase Storage). Satu member paling banyak satu foto. PJ: Bintang (backend), Putu Eka (upload foto).'
 }
 
 Table packages {

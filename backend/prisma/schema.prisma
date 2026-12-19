@@ -102,10 +102,22 @@ model Member {
   user        User?        @relation(fields: [userId], references: [id])
   memberships Membership[]
   checkins    Checkin[]
+  photo       MemberPhoto?
 
   @@index([fullName])
   @@index([phone])
   @@map("members")
+}
+
+// Dipisah dari members biar GET /members gak ikut bawa isi fotonya
+model MemberPhoto {
+  memberId String @id @map("member_id") @db.Uuid
+  mimeType String @map("mime_type") @db.VarChar(20)
+  data     Bytes
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@map("member_photos")
 }
 
 model Package {

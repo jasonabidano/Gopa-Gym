@@ -176,7 +176,7 @@ export default function CheckIn() {
               run(code);
             }}
           >
-            <Field label="Scan barcode / kode anggota">
+            <Field label="Scan QR code / kode anggota">
               <input
                 autoFocus
                 className={inputCls}

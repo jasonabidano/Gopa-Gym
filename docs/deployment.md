@@ -143,8 +143,8 @@ The build is copied to `/var/www`, because Nginx may not be allowed to read file
            proxy_pass http://127.0.0.1:3000;
        }
 
-       # Login dipisah biar bisa dikasih batas request sendiri
-       location = /api/v1/auth/login {
+       # Login dipisah biar bisa dikasih batas request sendiri, ~* biar /api/v1/auth/LOGIN atau /api/v1/auth/login/ gak lolos dari batasnya
+       location ~* ^/api/v1/auth/login/?$ {
            limit_req zone=login burst=5 nodelay;
            proxy_pass http://127.0.0.1:3000;
        }

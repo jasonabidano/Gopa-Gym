@@ -11,7 +11,7 @@ const FILES = {
 export default function Logo({ variant = 'full', className = 'h-10' }) {
   const base = import.meta.env.BASE_URL;
   const { name, ratio } = FILES[variant];
-  const mask = `url(${base}images/${name}-mask.png)`;
+  const mask = `url(${base}images/${name}-mask.webp)`;
 
   return (
     <span
@@ -21,7 +21,7 @@ export default function Logo({ variant = 'full', className = 'h-10' }) {
       style={{ aspectRatio: ratio }}
     >
       <img
-        src={`${base}images/${name}-green.png`}
+        src={`${base}images/${name}-green.webp`}
         alt=""
         draggable="false"
         className="absolute inset-0 h-full w-full"

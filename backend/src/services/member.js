@@ -30,6 +30,7 @@ const formatMember = (m) => {
     photoUrl: m.photoUrl,
     joinedAt: toDateOnly(m.joinedAt),
     isActive: !m.deletedAt,
+    hasAccount: m.userId !== null,
     membershipStatus,
     membershipEndDate: latest ? toDateOnly(latest.endDate) : null,
     createdAt: m.createdAt,

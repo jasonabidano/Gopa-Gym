@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useStore } from '../lib/store';
-import { config } from '../lib/config';
+import { config, waLink } from '../lib/config';
 import { fmtRp, isPackageActive } from '../lib/utils';
 import Chatbot from '../components/Chatbot';
 import ThemeToggle from '../components/ThemeToggle';
@@ -12,11 +12,66 @@ import { Brand } from '../components/Layout';
 gsap.registerPlugin(ScrollTrigger);
 
 const FACILITY_IMAGES = [
-  '/images/facility-strength.jpg',
-  '/images/facility-cardio.jpg',
-  '/images/facility-weights.jpg',
-  '/images/facility-recovery.jpg',
+  '/images/facility-rack.webp',
+  '/images/facility-legpress.webp',
+  '/images/facility-cable-smith.webp',
+  '/images/facility-lat-pulldown.webp',
 ];
+
+function FacilitySlider({ labels, images }) {
+  const trackRef = useRef(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+
+  const update = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    setEdge({
+      start: el.scrollLeft <= 4,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4,
+    });
+  };
+
+  const slide = (dir) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const card = el.firstElementChild;
+    const step = card ? card.getBoundingClientRect().width + 16 : el.clientWidth;
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
+
+  const arrowCls =
+    'inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card text-text transition hover:border-lime hover:text-lime disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-border disabled:hover:text-text';
+
+  return (
+    <div className="mt-10">
+      <div className="mb-4 flex justify-end gap-3">
+        <button type="button" aria-label="Sebelumnya" onClick={() => slide(-1)} disabled={edge.start} className={arrowCls}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <button type="button" aria-label="Berikutnya" onClick={() => slide(1)} disabled={edge.end} className={arrowCls}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+      </div>
+      <div
+        ref={trackRef}
+        onScroll={update}
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {labels.map((label, i) => (
+          <div
+            key={label}
+            className="group relative w-[82%] shrink-0 snap-start overflow-hidden rounded-2xl sm:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)]"
+          >
+            <img src={images[i]} alt={label} draggable="false" className="h-80 w-full object-cover transition duration-500 group-hover:scale-110" />
+            <span className="absolute bottom-3 left-3 rounded-full bg-base/90 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider">
+              {label}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const t = {
   nav: [
@@ -38,7 +93,7 @@ const t = {
   heroNote: 'Tanpa biaya pendaftaran · Batalkan kapan saja',
   heroStats: [
     ['42', '', 'Stasiun alat'],
-    ['4', '', 'Zona latihan'],
+    ['2', '', 'Zona latihan'],
   ],
   activeMembers: 'Anggota tercatat',
   marquee: ['Tips fitness', 'Aksesoris latihan', 'Panduan nutrisi', 'Program kekuatan'],
@@ -52,12 +107,12 @@ const t = {
   ],
   pillarBrand: 'Peralatan gym terbaik di Karangasem',
   pillarMeta: '42 stasiun · beban bebas · kardio',
-  zoneFunctional: 'Zona fungsional',
-  zoneStrength: 'Lantai kekuatan',
+  zoneCardio: 'Alat kardio',
+  zoneStrength: 'Strength Training',
   numbersEyebrow: 'Dalam angka · 03',
   numbers: [
     ['Stasiun alat', 'Beban bebas & kardio'],
-    ['Zona latihan', 'Kekuatan, kardio, fungsional, pemulihan'],
+    ['Zona latihan', 'Strength training & kardio'],
     ['Anggota tercatat', 'Warga Karangasem dan sekitarnya'],
   ],
   membershipEyebrow: 'Membership · 04',
@@ -72,15 +127,15 @@ const t = {
   facilitiesEyebrow: 'Fasilitas · 05',
   facilitiesTitle: 'Peralatan modern untuk setiap latihan',
   facilitiesDesc:
-    'Empat zona, satu alur. Kekuatan, kardio, latihan fungsional, dan pemulihan sudah direncanakan agar Anda tidak perlu menunggu alat.',
-  facilities: ['Zona kekuatan', 'Kardio & kondisioning', 'Beban bebas', 'Pemulihan'],
+    'Dua zona, satu alur. Strength training dan kardio sudah direncanakan agar Anda tidak perlu menunggu alat. Semua alat tersedia di kedua cabang.',
+  facilities: ['Power rack', 'Leg press', 'Cable & Smith machine', 'Lat pulldown'],
   ctaEyebrow: 'Siap kapan pun Anda siap',
   ctaTitle: 'Gabung komunitas fitness kami',
   ctaDesc: 'Mulai dengan asesmen gratis, temui pelatih, dan berlatih dengan program yang disesuaikan dengan jadwal Anda.',
   ctaStats: [
     ['420', '+', 'Anggota tercatat'],
     ['42', '', 'Stasiun alat'],
-    ['4', '', 'Zona latihan'],
+    ['2', '', 'Zona latihan'],
   ],
   locationEyebrow: 'Lokasi',
   locationTitle: 'Temukan kami di Manggis',
@@ -95,11 +150,13 @@ function Eyebrow({ children }) {
 
 const BRANCHES = [
   {
-    name: 'Cabang Utama',
+    label: 'Cabang 1',
+    name: 'Gopa Gym Buitan',
     address: config.gym.address,
     query: `${config.gym.lat},${config.gym.lng}`,
   },
   {
+    label: 'Cabang 2',
     name: 'Gopa Gym Antiga',
     address: 'FFGV+7RJ, Jalan Raya Tengading Amlapura, Antiga Kelod, Manggis, Karangasem Regency, Bali 80871',
     query: '-8.524287,115.494516',
@@ -227,7 +284,9 @@ export default function Landing() {
           </h1>
           <div data-hero-fade className="mt-8 flex flex-wrap gap-3">
             <a
-              href="#membership"
+              href={waLink('Halo Gopa Gym, saya mau daftar member. Bisa info paket dan lokasi gym?')}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex h-12 items-center rounded-full bg-lime px-7 font-condensed text-[15px] font-bold uppercase tracking-[0.09em] text-ink transition hover:-translate-y-0.5 hover:bg-limeBright"
             >
               {t.joinNow}
@@ -273,7 +332,7 @@ export default function Landing() {
           <div className="relative overflow-hidden rounded-3xl">
             <img
               data-parallax
-              src="/images/hero.jpg"
+              src="/images/hero.webp"
               alt={t.heroAlt}
               className="aspect-[4/5] w-full scale-110 object-cover"
             />
@@ -315,8 +374,8 @@ export default function Landing() {
 
         <div data-reveal-group className="mt-4 grid gap-4 md:grid-cols-2">
           {[
-            ['/images/functional.jpg', t.zoneFunctional],
-            ['/images/strength.jpg', t.zoneStrength],
+            ['/images/cardio.webp', t.zoneCardio],
+            ['/images/strength.webp', t.zoneStrength],
           ].map(([src, label]) => (
             <div key={src} className="group relative overflow-hidden rounded-2xl">
               <img src={src} alt={label} className="h-72 w-full object-cover transition duration-700 group-hover:scale-105 md:h-96" />
@@ -333,7 +392,7 @@ export default function Landing() {
         <div data-reveal-group className="mt-8 grid gap-4 md:grid-cols-3">
           {[
             ['42', '', ...t.numbers[0], 'bg-lime text-ink'],
-            ['4', '', ...t.numbers[1], 'bg-card text-text border border-border'],
+            ['2', '', ...t.numbers[1], 'bg-card text-text border border-border'],
             ['420', '+', ...t.numbers[2], 'bg-lime text-ink'],
           ].map(([value, suffix, label, sub, cls]) => (
             <div key={label} className={`rounded-2xl p-8 transition duration-300 hover:-translate-y-1 ${cls}`}>
@@ -379,14 +438,16 @@ export default function Landing() {
                     </li>
                   ))}
                 </ul>
-                <Link
-                  to="/login"
+                <a
+                  href={waLink(`Halo Gopa Gym, saya mau daftar member paket ${p.name} (${p.durationDays} hari, ${fmtRp(p.price)}).`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={`mt-8 inline-flex h-12 items-center justify-center rounded-full font-condensed text-[15px] font-bold uppercase tracking-[0.09em] transition hover:-translate-y-0.5 ${
                     featured ? 'bg-ink text-[#A5E900]' : 'bg-lime text-ink hover:bg-limeBright'
                   }`}
                 >
                   {t.joinNow} →
-                </Link>
+                </a>
               </div>
             );
           })}
@@ -403,20 +464,11 @@ export default function Landing() {
             {t.facilitiesDesc}
           </p>
         </div>
-        <div data-reveal-group className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {t.facilities.map((label, i) => (
-            <div key={label} className="group relative overflow-hidden rounded-2xl">
-              <img src={FACILITY_IMAGES[i]} alt={label} className="h-72 w-full object-cover transition duration-500 group-hover:scale-110" />
-              <span className="absolute bottom-3 left-3 rounded-full bg-base/90 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider">
-                {label}
-              </span>
-            </div>
-          ))}
-        </div>
+        <FacilitySlider labels={t.facilities} images={FACILITY_IMAGES} />
       </section>
 
       <section className="relative overflow-hidden">
-        <img src="/images/cta.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src="/images/cta.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-base/70" />
         <div className="relative mx-auto max-w-7xl px-6 py-24">
           <div data-reveal className="max-w-xl rounded-2xl bg-lime p-10 text-ink">
@@ -453,7 +505,8 @@ export default function Landing() {
             const q = encodeURIComponent(branch.query);
             return (
               <div key={branch.name} data-reveal>
-                <p className="font-display text-2xl uppercase">{branch.name}</p>
+                <p className="micro !text-lime">{branch.label}</p>
+                <p className="mt-1 font-display text-2xl uppercase">{branch.name}</p>
                 <p className="mt-2 text-sm text-muted">{branch.address}</p>
                 <div className="mt-6 overflow-hidden rounded-2xl border border-border">
                   <iframe

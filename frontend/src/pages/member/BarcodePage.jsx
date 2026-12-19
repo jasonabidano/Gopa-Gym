@@ -12,8 +12,8 @@ export default function MemberBarcode() {
   return (
     <>
       <PageHeader
-        title="Barcode"
-        subtitle="Tunjukkan barcode ini kepada Staff untuk dipindai saat check-in."
+        title="QR Code"
+        subtitle="Tunjukkan QR code ini kepada Staff untuk dipindai saat check-in."
       />
       <Card className="mx-auto max-w-md text-center">
         <p className="font-display text-3xl uppercase">{member.fullName}</p>

@@ -10,6 +10,7 @@ Each box is a table. `PK` is the primary key, `FK` holds the `id` of the table a
 
 - `users.role` is `admin` or `member`. `members.user_id` is null until the member has a login account.
 - `members.qr_token` makes the QR `member_code|qr_token` and changes after every check-in. `deleted_at` marks a deactivated member.
+- `member_photos` holds at most one photo per member, with its type (JPG, PNG or WEBP). `members.photo_url` is the link the app shows the photo from, and it changes on every upload.
 - `memberships.end_date` is the last active day. `price` is the package price at that time. `voided_at`, `voided_by` and `void_reason` are filled when a period is voided.
 - `payments` has one row per membership. `is_backfill` marks old data from the paper log, which the recaps skip. `checkins` allows one row per member per day (WITA).
 
