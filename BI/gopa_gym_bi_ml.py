@@ -461,7 +461,6 @@ class GopaGymAnalyticsEngine:
         X_test, y_test = test_df[feature_cols], test_df["total_revenue"]
 
         candidates = {
-            "Ridge Regression": Ridge(alpha=500.0),
             "Random Forest": RandomForestRegressor(n_estimators=150, max_depth=8, random_state=42, n_jobs=-1),
             "Gradient Boosting": GradientBoostingRegressor(n_estimators=120, max_depth=3, learning_rate=0.06, random_state=42),
         }
