@@ -461,7 +461,7 @@ class GopaGymAnalyticsEngine:
         X_test, y_test = test_df[feature_cols], test_df["total_revenue"]
 
         candidates = {
-            "Ridge Regression": Ridge(alpha=10.0),
+            "Ridge Regression": Ridge(alpha=500.0),
             "Random Forest": RandomForestRegressor(n_estimators=150, max_depth=8, random_state=42, n_jobs=-1),
             "Gradient Boosting": GradientBoostingRegressor(n_estimators=120, max_depth=3, learning_rate=0.06, random_state=42),
         }
@@ -507,6 +507,8 @@ class GopaGymAnalyticsEngine:
         history = daily[["date_dt", "total_revenue"]].copy().sort_values("date_dt").reset_index(drop=True)
         forecast_rows = []
         cur_dt = last_dt + pd.Timedelta(days=1)
+        max_hist_rev = float(daily["total_revenue"].max())
+        upper_cap = max(max_hist_rev * 2.0, float(daily["total_revenue"].mean()) * 5.0)
 
         while cur_dt <= next_month_end:
             idx_t = len(history)
@@ -535,7 +537,8 @@ class GopaGymAnalyticsEngine:
                 "rolling_mean_30": float(np.mean(rev_vals[-30:])),
             }])
 
-            pred_val = max(0.0, float(best_model_cls.predict(row_feat[feature_cols])[0]))
+            raw_pred = float(best_model_cls.predict(row_feat[feature_cols])[0])
+            pred_val = min(upper_cap, max(0.0, raw_pred))
             history = pd.concat([history, pd.DataFrame([{"date_dt": cur_dt, "total_revenue": pred_val}])], ignore_index=True)
 
             if cur_dt >= next_month_start:
